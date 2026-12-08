@@ -1,0 +1,32 @@
+# ===== Unreal Engine ürettiği klasörler =====
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+
+# Plugin'lerin derleme çıktıları (kaynakları takip edilir)
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# ===== IDE dosyaları (Rider / Visual Studio) =====
+.idea/
+.vs/
+*.sln
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.user
+
+# ===== Derleme artıkları =====
+*.pdb
+*.obj
+*.exe
+*.dll
+*.lib
+
+# ===== İşletim sistemi =====
+.DS_Store
+Thumbs.db
+desktop.ini
