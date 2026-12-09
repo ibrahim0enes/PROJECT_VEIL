@@ -23,7 +23,7 @@ class PROJECT_VEIL_API ITargetable
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = Targetable)
-	virtual bool IsTargetable();
+	bool IsTargetable();
 	
 	virtual bool IsTargetable_Implementation();
 };
