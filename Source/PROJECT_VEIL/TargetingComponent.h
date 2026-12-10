@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "PROJECT_VEIL.h"
 #include "TargetingComponent.generated.h"
 
 /**
@@ -20,15 +19,25 @@ public:
 	/** Scans around the owner and refreshes CandidateActors. */
 	UFUNCTION(BlueprintCallable, Category = "Targeting")
 	void FindTargets();
+	
+	/** Traces from the player's view point and returns the valid target under the crosshair, or nullptr. */
+	UFUNCTION(BlueprintCallable, Category = "Targeting")
+	AActor* FindAimedTarget();
 
 	/** Scan radius around the owner. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting",
 		meta = (ClampMin = "0.0", UIMin = "0.0", UIMax = "5000.0", Units = "cm"))
 	float Radius = 1500.0f;
+	
+	/** Max trace length from the camera. Must cover camera boom length + Radius (currently 400 + 1500). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting",
+		meta = (ClampMin = "0.0", UIMin = "0.0", UIMax = "5000.0", Units = "cm"))
+	float TraceDistance = 1900.0f;
 
+	/** Valid targets found by the last FindTargets() scan. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
 	TArray<TObjectPtr<AActor>> CandidateActors;
-
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting|Debug")
 	bool bDrawDebug = true;
 
