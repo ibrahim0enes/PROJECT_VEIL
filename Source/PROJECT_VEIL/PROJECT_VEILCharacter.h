@@ -7,6 +7,7 @@
 #include "Logging/LogMacros.h"
 #include "PROJECT_VEILCharacter.generated.h"
 
+class UTargetingComponent;
 class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
@@ -92,5 +93,11 @@ public:
 
 	/** Returns FollowCamera subobject **/
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+	
+	FORCEINLINE UTargetingComponent* GetTargetingComponent() const { return TargetingComponent; }
+	
+protected:
+	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UTargetingComponent> TargetingComponent;
 };
 
