@@ -27,8 +27,7 @@ void UTargetingComponent::FindTargets()
 	const FVector Center = OwnerActor->GetActorLocation();
 
 	FCollisionObjectQueryParams ObjectParams;
-	ObjectParams.AddObjectTypesToQuery(ECC_Pawn);
-	ObjectParams.AddObjectTypesToQuery(ECC_WorldDynamic);
+	ObjectParams.AddObjectTypesToQuery(ECC_Targetable);
 
 	// Named stat tag + ignore the owner.
 	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(TargetingFindTargets), false, OwnerActor);
@@ -73,9 +72,5 @@ void UTargetingComponent::FindTargets()
 
 bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 {
-	if (IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor))
-	{
-		return true;
-	}
-	return false;
+	return (IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor)) ;
 }

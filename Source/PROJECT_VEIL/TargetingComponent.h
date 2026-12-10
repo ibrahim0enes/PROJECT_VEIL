@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "PROJECT_VEIL.h"
 #include "TargetingComponent.generated.h"
 
 /**
