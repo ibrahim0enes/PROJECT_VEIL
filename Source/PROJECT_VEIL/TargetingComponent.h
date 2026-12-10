@@ -36,5 +36,5 @@ public:
 	float DebugDuration = 5.0f;
 	
 private:
-	bool IsValidTarget(AActor *Actor);
+	bool IsValidTarget(AActor *Actor) const; 
 };

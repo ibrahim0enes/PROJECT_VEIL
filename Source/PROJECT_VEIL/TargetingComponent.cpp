@@ -53,7 +53,7 @@ void UTargetingComponent::FindTargets()
 		CandidateActors.AddUnique(Actor);
 	}
 
-	// Raw overlap count vs unique actors (Step 3 observation).
+	// Raw overlap count vs unique actors (Step 3 Targetable Actors).
 	UE_LOG(LogTargeting, Log, TEXT("FindTargets: %d overlaps, %d unique candidates"),
 		Overlaps.Num(), CandidateActors.Num());
 
@@ -71,14 +71,11 @@ void UTargetingComponent::FindTargets()
 #endif
 }
 
-bool UTargetingComponent::IsValidTarget(AActor* Actor)
+bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 {
-	if (IsValid(Actor))
+	if (IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor))
 	{
-		if (Actor->Implements<UTargetable>())
-		{
-			return true;
-		}
+		return true;
 	}
 	return false;
 }
