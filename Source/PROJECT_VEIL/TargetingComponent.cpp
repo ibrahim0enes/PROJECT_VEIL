@@ -3,13 +3,34 @@
 #include "Engine/World.h"
 #include "Engine/OverlapResult.h"
 #include "GameFramework/Actor.h"
-#include "DrawDebugHelpers.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/Controller.h"
+#include "DrawDebugHelpers.h"
 #include "PROJECT_VEIL.h"
 #include "Targetable.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogTargeting, Log, All);
+
+#if ENABLE_DRAW_DEBUG
+namespace TargetingDebug
+{
+	// Height above the actor origin where debug names are drawn.
+	constexpr float NameZOffset = 120.0f;
+
+	// Radius of the highlight sphere around the aimed target.
+	constexpr float AimedHighlightRadius = 60.0f;
+
+	// Readable name for debug drawing. Uses the Outliner label in editor builds.
+	FString GetDebugName(const AActor* Actor)
+	{
+#if WITH_EDITOR
+		return Actor->GetActorLabel();
+#else
+		return Actor->GetName();
+#endif
+	}
+}
+#endif
 
 UTargetingComponent::UTargetingComponent()
 {
@@ -56,7 +77,7 @@ void UTargetingComponent::FindTargets()
 		CandidateActors.AddUnique(Actor);
 	}
 
-// Total overlap results vs unique actors that passed IsValidTarget().
+	// Total overlap results vs unique actors that passed IsValidTarget().
 	UE_LOG(LogTargeting, Log, TEXT("FindTargets: %d overlaps, %d unique candidates"),
 		Overlaps.Num(), CandidateActors.Num());
 
@@ -65,7 +86,11 @@ void UTargetingComponent::FindTargets()
 	{
 		for (const AActor* Actor : CandidateActors)
 		{
-			DrawDebugLine(World, Center, Actor->GetActorLocation(), FColor::Yellow, false, DebugDuration, 0, 2.0f);
+			const FVector ActorLocation = Actor->GetActorLocation();
+
+			DrawDebugLine(World, Center, ActorLocation, FColor::Yellow, false, DebugDuration, 0, 2.0f);
+			DrawDebugString(World, ActorLocation + FVector(0.0f, 0.0f, TargetingDebug::NameZOffset),
+				TargetingDebug::GetDebugName(Actor), nullptr, FColor::Yellow, DebugDuration, true);
 		}
 
 		const FColor SphereColor = CandidateActors.IsEmpty() ? FColor::Red : FColor::Green;
@@ -76,53 +101,62 @@ void UTargetingComponent::FindTargets()
 
 AActor* UTargetingComponent::FindAimedTarget()
 {
-	AActor* AimedTarget = nullptr;
 	APawn* OwnerPawn = Cast<APawn>(GetOwner());
-	if (!OwnerPawn)
+	UWorld* World = GetWorld();
+	if (!OwnerPawn || !World)
 	{
 		return nullptr;
 	}
-	
-	AController* ActorController = OwnerPawn->GetController();
-	if (!ActorController)
+
+	AController* OwnerController = OwnerPawn->GetController();
+	if (!OwnerController)
 	{
 		return nullptr;
 	}
-	UWorld* ActorWorld = GetWorld();
-	if (!ActorWorld)
-	{
-		return nullptr;
-	}
-	
+
 	FVector Start;
 	FRotator Rotation;
-	ActorController->GetPlayerViewPoint(Start, Rotation);
+	OwnerController->GetPlayerViewPoint(Start, Rotation);
 	const FVector End = Start + Rotation.Vector() * TraceDistance;
-	
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(TargetingFindAimedTarget), false, OwnerPawn);
+
 	FHitResult Hit;
-	FCollisionQueryParams  Params (SCENE_QUERY_STAT(TargetingFindAimedTarget), false, OwnerPawn);
-	
-	const bool bHit = ActorWorld->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+	const bool bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
+
+	AActor* AimedTarget = nullptr;
 	if (bHit)
 	{
 		AActor* HitActor = Hit.GetActor();
-		if (IsValid(HitActor) && FVector::DistSquared(OwnerPawn->GetActorLocation(), HitActor->GetActorLocation()) <= Radius * Radius && IsValidTarget(HitActor))
+
+		// IsValidTarget runs first, so HitActor is safe to use in the distance check.
+		if (IsValidTarget(HitActor)
+			&& FVector::DistSquared(OwnerPawn->GetActorLocation(), HitActor->GetActorLocation()) <= FMath::Square(Radius))
 		{
 			AimedTarget = HitActor;
 		}
 	}
-	
+
 #if ENABLE_DRAW_DEBUG
 	if (bDrawDebug)
 	{
+		const FColor LineColor = AimedTarget ? FColor::Green : FColor::Red;
 		const FVector LineEnd = bHit ? Hit.ImpactPoint : End;
-		const FColor Color = AimedTarget ? FColor::Green : FColor::Red;
 
-		DrawDebugLine(ActorWorld, Start, LineEnd, Color, false, DebugDuration, 0, 2.0f);
+		DrawDebugLine(World, Start, LineEnd, LineColor, false, DebugDuration, 0, 2.0f);
 
 		if (bHit)
 		{
-			DrawDebugPoint(ActorWorld, Hit.ImpactPoint, 12.0f, Color, false, DebugDuration);
+			DrawDebugPoint(World, Hit.ImpactPoint, 12.0f, LineColor, false, DebugDuration);
+		}
+
+		if (AimedTarget)
+		{
+			const FVector TargetLocation = AimedTarget->GetActorLocation();
+
+			DrawDebugSphere(World, TargetLocation, TargetingDebug::AimedHighlightRadius, 12, FColor::Green, false, DebugDuration, 0, 2.0f);
+			DrawDebugString(World, TargetLocation + FVector(0.0f, 0.0f, TargetingDebug::NameZOffset),
+				TargetingDebug::GetDebugName(AimedTarget), nullptr, FColor::Green, DebugDuration, true);
 		}
 	}
 #endif
@@ -132,5 +166,5 @@ AActor* UTargetingComponent::FindAimedTarget()
 
 bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 {
-	return (IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor)) ;
+	return IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor);
 }
