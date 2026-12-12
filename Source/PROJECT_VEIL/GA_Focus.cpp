@@ -14,4 +14,24 @@ UGA_Focus::UGA_Focus()
 	
 	ActivationOwnedTags.AddTag(VeilTags::State_Focus);
 	ActivationBlockedTags.AddTag(VeilTags::State_Executing);
+	
+	
+	
+}
+
+void UGA_Focus::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
+{
+	if (!CommitAbility(Handle,ActorInfo,ActivationInfo))
+	{
+		EndAbility(Handle,ActorInfo,ActivationInfo,true ,true );
+		return;
+	}
+	UE_LOG(LogTemp, Warning, TEXT("Focus activated"));
+}
+
+void UGA_Focus::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+{
+	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
