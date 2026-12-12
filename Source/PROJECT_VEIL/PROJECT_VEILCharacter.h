@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
+#include "AbilitySystemInterface.h"
 #include "PROJECT_VEILCharacter.generated.h"
 
 class UTargetingComponent;
@@ -12,6 +13,7 @@ class USpringArmComponent;
 class UCameraComponent;
 class UInputAction;
 struct FInputActionValue;
+class UAbilitySystemComponent;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -20,7 +22,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
  *  Implements a controllable orbiting camera
  */
 UCLASS(abstract)
-class APROJECT_VEILCharacter : public ACharacter
+class APROJECT_VEILCharacter : public ACharacter , public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
@@ -99,5 +101,13 @@ public:
 protected:
 	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UTargetingComponent> TargetingComponent;
+	
+	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Abilities")
+	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
+	
+	virtual void PossessedBy(AController* NewController) override;
+	
+public:
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 };
 

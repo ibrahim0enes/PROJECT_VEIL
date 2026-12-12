@@ -12,6 +12,7 @@
 #include "InputActionValue.h"
 #include "PROJECT_VEIL.h"
 #include "TargetingComponent.h"
+#include "AbilitySystemComponent.h"
 
 APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 {
@@ -48,6 +49,8 @@ APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 	FollowCamera->bUsePawnControlRotation = false;
 	
 	TargetingComponent = CreateDefaultSubobject<UTargetingComponent>(TEXT("TargetingComponent"));
+	
+	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
@@ -134,3 +137,18 @@ void APROJECT_VEILCharacter::DoJumpEnd()
 	// signal the character to stop jumping
 	StopJumping();
 }
+
+void APROJECT_VEILCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	if (AbilitySystemComponent)
+	{
+		AbilitySystemComponent->InitAbilityActorInfo(this ,this  ); 
+	}
+}
+
+UAbilitySystemComponent* APROJECT_VEILCharacter::GetAbilitySystemComponent() const
+{
+	return AbilitySystemComponent;
+}
+
