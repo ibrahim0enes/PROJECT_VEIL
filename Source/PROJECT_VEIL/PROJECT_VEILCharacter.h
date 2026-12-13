@@ -14,6 +14,7 @@ class UCameraComponent;
 class UInputAction;
 struct FInputActionValue;
 class UAbilitySystemComponent;
+class UGameplayAbility;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -61,9 +62,7 @@ protected:
 
 	/** Initialize input action bindings */
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
-protected:
-
+	
 	/** Called for movement input */
 	void Move(const FInputActionValue& Value);
 
@@ -88,8 +87,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoJumpEnd();
 
-public:
-
 	/** Returns CameraBoom subobject **/
 	FORCEINLINE class USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 
@@ -105,9 +102,17 @@ protected:
 	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Abilities")
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 	
+	UPROPERTY (EditDefaultsOnly, Category = "Abilities")
+	TArray <TSubclassOf<UGameplayAbility>> StartupAbilities;
+	
 	virtual void PossessedBy(AController* NewController) override;
 	
+	void GrantStartupAbilities();
+
 public:
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	
+private:
+	bool bStartupAbilitiesGranted = false; 
 };
 
