@@ -15,6 +15,7 @@
 #include "AbilitySystemComponent.h"
 #include "Abilities/GameplayAbility.h"
 #include "VeilGameplayTags.h"
+#include "TimeDilationComponent.h"
 
 APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 {
@@ -53,6 +54,8 @@ APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 	TargetingComponent = CreateDefaultSubobject<UTargetingComponent>(TEXT("TargetingComponent"));
 	
 	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
+	
+	TimeDilationComponent = CreateDefaultSubobject<UTimeDilationComponent>(TEXT("TimeDilationComponent"));
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)

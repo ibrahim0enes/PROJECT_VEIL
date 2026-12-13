@@ -15,6 +15,7 @@ class UInputAction;
 struct FInputActionValue;
 class UAbilitySystemComponent;
 class UGameplayAbility;
+class UTimeDilationComponent;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -103,6 +104,9 @@ public:
 protected:
 	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UTargetingComponent> TargetingComponent;
+	
+	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UTimeDilationComponent> TimeDilationComponent;
 	
 	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Abilities")
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
