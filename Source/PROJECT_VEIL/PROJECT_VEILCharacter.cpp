@@ -13,6 +13,7 @@
 #include "PROJECT_VEIL.h"
 #include "TargetingComponent.h"
 #include "AbilitySystemComponent.h"
+#include "Abilities/GameplayAbility.h"
 
 APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 {
@@ -150,5 +151,26 @@ void APROJECT_VEILCharacter::PossessedBy(AController* NewController)
 UAbilitySystemComponent* APROJECT_VEILCharacter::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;
+}
+
+void APROJECT_VEILCharacter::GrantStartupAbilities()
+{
+	if (!AbilitySystemComponent || !HasAuthority() || bStartupAbilitiesGranted)
+	{
+		return;
+	}
+	
+	for (const TSubclassOf<UGameplayAbility>& AbilityClass : StartupAbilities)
+	{
+		if (!AbilityClass)
+		{
+			continue;
+		}
+		FGameplayAbilitySpec Spec(AbilityClass, 1, INDEX_NONE, this);
+		
+		AbilitySystemComponent->GiveAbility(Spec);
+		UE_LOG(LogPROJECT_VEIL, Log, TEXT("Granted: %s"), *GetNameSafe(AbilityClass));
+	}
+	bStartupAbilitiesGranted = true;
 }
 
