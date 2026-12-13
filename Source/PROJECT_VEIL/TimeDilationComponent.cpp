@@ -1,25 +1,13 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "TimeDilationComponent.h"
 
-// Sets default values for this component's properties
+#include "VeilGameplayTags.h"
+
 UTimeDilationComponent::UTimeDilationComponent()
 {
-	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
-	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false;
 
-	// ...
+	SlowingTags.AddTag(VeilTags::State_Focus);
+	SlowingTags.AddTag(VeilTags::State_Executing);
 }
-
-
-// Called when the game starts
-void UTimeDilationComponent::BeginPlay()
-{
-	Super::BeginPlay();
-
-	// ...
-	
-}
-
