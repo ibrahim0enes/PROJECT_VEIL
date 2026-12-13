@@ -35,7 +35,7 @@ void UGA_Focus::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const F
 void UGA_Focus::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
-	UE_LOG(LogFocus, Display, TEXT("Focus ended, Cancelled: %s"), bWasCancelled);
+	UE_LOG(LogFocus, Display, TEXT("Focus ended, Cancelled: %d"), bWasCancelled);
 	
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }

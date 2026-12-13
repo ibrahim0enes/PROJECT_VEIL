@@ -14,6 +14,7 @@
 #include "TargetingComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Abilities/GameplayAbility.h"
+#include "VeilGameplayTags.h"
 
 APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 {
@@ -61,7 +62,9 @@ void APROJECT_VEILCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 {
 	// Set up action bindings
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
-		
+		//Focus
+		EnhancedInputComponent->BindAction(FocusAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::OnFocusInput);
+	
 		// Jumping
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
@@ -139,12 +142,41 @@ void APROJECT_VEILCharacter::DoJumpEnd()
 	StopJumping();
 }
 
+void APROJECT_VEILCharacter::OnFocusInput()
+{
+	if (!AbilitySystemComponent)
+	{
+		return;
+	}
+	FGameplayTagContainer FocusAbilityTags;
+	FocusAbilityTags.AddTag(VeilTags::Ability_Focus);
+	
+	if (AbilitySystemComponent->HasMatchingGameplayTag(VeilTags::State_Focus))
+	{
+		AbilitySystemComponent->CancelAbilities(&FocusAbilityTags);
+	}
+	else
+	{
+		const bool bActivated = AbilitySystemComponent->TryActivateAbilitiesByTag(FocusAbilityTags);
+		if (!bActivated)
+		{
+			UE_LOG(LogPROJECT_VEIL, Log, TEXT("Focus activation failed"));
+		}
+		
+
+
+	}
+
+
+}
+
 void APROJECT_VEILCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
 	if (AbilitySystemComponent)
 	{
-		AbilitySystemComponent->InitAbilityActorInfo(this ,this  ); 
+		AbilitySystemComponent->InitAbilityActorInfo(this ,this);
+		GrantStartupAbilities();
 	}
 }
 
@@ -169,7 +201,7 @@ void APROJECT_VEILCharacter::GrantStartupAbilities()
 		FGameplayAbilitySpec Spec(AbilityClass, 1, INDEX_NONE, this);
 		
 		AbilitySystemComponent->GiveAbility(Spec);
-		UE_LOG(LogPROJECT_VEIL, Log, TEXT("Granted: %s"), *GetNameSafe(AbilityClass));
+		UE_LOG(LogPROJECT_VEIL, Log, TEXT("Granted: %s"), *GetNameSafe(AbilityClass.Get()));
 	}
 	bStartupAbilitiesGranted = true;
 }
