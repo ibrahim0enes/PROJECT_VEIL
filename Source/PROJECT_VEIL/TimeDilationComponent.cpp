@@ -32,3 +32,28 @@ void UTimeDilationComponent::BeginPlay()
 	}
 	UpdateTimeDilation();
 }
+
+void UTimeDilationComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UAbilitySystemComponent* ASC = CachedASC.Get())
+	{
+		for (const TPair<FGameplayTag, FDelegateHandle>& Pair : TagEventHandles)
+		{
+			ASC->UnregisterGameplayTagEvent(Pair.Value, Pair.Key, EGameplayTagEventType::NewOrRemoved);
+		}
+	}
+	TagEventHandles.Empty();
+	CachedASC.Reset();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UTimeDilationComponent::OnSlowingTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	UE_LOG(LogTimeDilation, Log, TEXT("Tag changed: %s, NewCount: %d"), *Tag.ToString(), NewCount);
+	UpdateTimeDilation();
+}
+
+void UTimeDilationComponent::UpdateTimeDilation()
+{
+	UE_LOG(LogTimeDilation, Log, TEXT("UpdateTimeDilation called"));
+}
