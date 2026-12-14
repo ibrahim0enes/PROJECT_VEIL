@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "TimeDilationComponent.generated.h"
 
+class UAbilitySystemComponent;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class PROJECT_VEIL_API UTimeDilationComponent : public UActorComponent
@@ -17,8 +18,13 @@ public:
 	// Sets default values for this component's properties
 	UTimeDilationComponent();
 
+	
 protected:
 
+	virtual void BeginPlay() override;
+	
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	
 	UPROPERTY(EditDefaultsOnly, Category="Time Dilation")
 	FGameplayTagContainer SlowingTags;
 	
@@ -29,4 +35,11 @@ protected:
 	bool bCompensateOwner = true;
 	
 private:
+	void OnSlowingTagChanged(const FGameplayTag Tag, int32 NewCount);
+	
+	void UpdateTimeDilation();
+	
+	TWeakObjectPtr<UAbilitySystemComponent> CachedASC;
+	
+	TMap<FGameplayTag, FDelegateHandle> TagEventHandles;
 };
