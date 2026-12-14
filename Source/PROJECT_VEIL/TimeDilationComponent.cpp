@@ -3,6 +3,7 @@
 #include "TimeDilationComponent.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
+#include "Kismet/GameplayStatics.h"
 #include "VeilGameplayTags.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogTimeDilation, Log , All);
@@ -53,7 +54,28 @@ void UTimeDilationComponent::OnSlowingTagChanged(const FGameplayTag Tag, int32 N
 	UpdateTimeDilation();
 }
 
+// This component is the sole owner of global time dilation. Normal time is assumed to be 1.0.
 void UTimeDilationComponent::UpdateTimeDilation()
 {
-	UE_LOG(LogTimeDilation, Log, TEXT("UpdateTimeDilation called"));
+	UAbilitySystemComponent* ASC = CachedASC.Get();
+	if (!ASC)
+	{
+		return;
+	}
+	const bool bShouldSlow = ASC->HasAnyMatchingGameplayTags(SlowingTags);
+	const float TargetGlobal = bShouldSlow ? SlowTimeDilation : 1.0f;
+	UGameplayStatics::SetGlobalTimeDilation(this, TargetGlobal);
+	const float ActualGlobal = UGameplayStatics::GetGlobalTimeDilation(this);
+	
+	AActor* Owner = GetOwner();
+	if (!Owner)
+	{
+		return;
+	}
+	
+	const float OwnerDilation = (bShouldSlow && bCompensateOwner) ? 1.0f / FMath::Max(ActualGlobal, KINDA_SMALL_NUMBER) : 1.0f;
+	Owner->CustomTimeDilation = OwnerDilation;
+
+	UE_LOG(LogTimeDilation, Log, TEXT("Slowed: %s, Global: %.2f, Owner: %.2f"), bShouldSlow ? TEXT("true") : TEXT("false"), ActualGlobal, OwnerDilation);
+	
 }
