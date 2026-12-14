@@ -45,6 +45,14 @@ void UTimeDilationComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	TagEventHandles.Empty();
 	CachedASC.Reset();
+	
+	UGameplayStatics::SetGlobalTimeDilation(this, 1.0f);
+	AActor* OwnerActor = GetOwner();
+	if (OwnerActor)
+	{
+		OwnerActor->CustomTimeDilation = 1.0f;
+	}
+	
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -67,14 +75,14 @@ void UTimeDilationComponent::UpdateTimeDilation()
 	UGameplayStatics::SetGlobalTimeDilation(this, TargetGlobal);
 	const float ActualGlobal = UGameplayStatics::GetGlobalTimeDilation(this);
 	
-	AActor* Owner = GetOwner();
-	if (!Owner)
+	AActor* OwnerActor  = GetOwner();
+	if (!OwnerActor )
 	{
 		return;
 	}
 	
 	const float OwnerDilation = (bShouldSlow && bCompensateOwner) ? 1.0f / FMath::Max(ActualGlobal, KINDA_SMALL_NUMBER) : 1.0f;
-	Owner->CustomTimeDilation = OwnerDilation;
+	OwnerActor->CustomTimeDilation = OwnerDilation;
 
 	UE_LOG(LogTimeDilation, Log, TEXT("Slowed: %s, Global: %.2f, Owner: %.2f"), bShouldSlow ? TEXT("true") : TEXT("false"), ActualGlobal, OwnerDilation);
 	
