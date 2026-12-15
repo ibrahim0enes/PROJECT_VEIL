@@ -4,6 +4,11 @@
 #include "FocusHUDWidget.h"
 #include "GameFramework/Pawn.h"
 #include "TargetingComponent.h"
+#include "Components/TextBlock.h"
+
+#define LOCTEXT_NAMESPACE "FocusHUD"
+
+
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocusHUD, Log, All);
 
@@ -35,8 +40,19 @@ void UFocusHUDWidget::HandleTargetingActiveChanged(bool bIsActive)
 
 void UFocusHUDWidget::HandleSelectionChanged()
 {
-	UE_LOG(LogFocusHUD, Log, TEXT("Selection changed"));
+	const UTargetingComponent* Targeting = TargetingComponent.Get();
+	if (!Targeting)
+	{
+		return;
+	}
+
+	const int32 Count = Targeting->GetSelectedTargets().Num();
+	const int32 Max = Targeting->GetMaxSelectedTargets();
+
+	CounterText->SetText(FText::Format(LOCTEXT("Counter", "{0} / {1}"), FText::AsNumber(Count), FText::AsNumber(Max)));
+	CounterText->SetColorAndOpacity(Count >= Max ? CounterFullColor : CounterNormalColor);
 }
+
 
 void UFocusHUDWidget::NativeDestruct()
 {
@@ -49,5 +65,7 @@ void UFocusHUDWidget::NativeDestruct()
 	Super::NativeDestruct();
 	
 }
+
+#undef LOCTEXT_NAMESPACE
 
 

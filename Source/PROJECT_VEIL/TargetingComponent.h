@@ -47,6 +47,9 @@ public:
 	/** Maximum number of targets that can be selected. */
 	FORCEINLINE int32 GetMaxSelectedTargets() const {return MaxSelectedTargets;}
 	
+	/** Currently selected targets (read-only). */
+	FORCEINLINE const TArray<TObjectPtr<AActor>>& GetSelectedTargets() const { return SelectedTargets; }
+	
 	/** Broadcast when SelectedTargets changes */
 	UPROPERTY(BlueprintAssignable, Category = "Targeting")
 	FOnSelectionChanged OnSelectionChanged;
