@@ -5,13 +5,12 @@
 #include "GameFramework/Pawn.h"
 #include "TargetingComponent.h"
 #include "Components/TextBlock.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
+#include "Components/CanvasPanelSlot.h"
 
 #define LOCTEXT_NAMESPACE "FocusHUD"
 
-
-
 DEFINE_LOG_CATEGORY_STATIC(LogFocusHUD, Log, All);
-
 
 void UFocusHUDWidget::NativeConstruct()
 {
@@ -33,6 +32,18 @@ void UFocusHUDWidget::NativeConstruct()
 	HandleSelectionChanged();
 }
 
+void UFocusHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	const UTargetingComponent* Targeting = TargetingComponent.Get();
+	if (!Targeting)
+	{
+		return;
+	}
+ 
+	UpdateMarker(AimMarker, Targeting->GetCurrentAimedTarget());
+}
+
 void UFocusHUDWidget::HandleTargetingActiveChanged(bool bIsActive)
 {
 	SetVisibility(bIsActive ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
@@ -51,6 +62,38 @@ void UFocusHUDWidget::HandleSelectionChanged()
 
 	CounterText->SetText(FText::Format(LOCTEXT("Counter", "{0} / {1}"), FText::AsNumber(Count), FText::AsNumber(Max)));
 	CounterText->SetColorAndOpacity(Count >= Max ? CounterFullColor : CounterNormalColor);
+}
+
+void UFocusHUDWidget::UpdateMarker(UWidget* Marker, const AActor* Target) const
+{
+	if (!Marker)
+	{
+		return;
+	}
+
+	if (!Target)
+	{
+		Marker->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
+	const FVector WorldLocation = Target->GetActorLocation() + FVector(0, 0, MarkerHeightOffset);
+	FVector2D ScreenPosition = FVector2D::ZeroVector;
+
+	if (!UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(GetOwningPlayer(), WorldLocation, ScreenPosition, false))
+	{
+		Marker->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
+	UCanvasPanelSlot* CanvasSlot = UWidgetLayoutLibrary::SlotAsCanvasSlot(Marker);
+	if (!CanvasSlot)
+	{
+		return;
+	}
+
+	CanvasSlot->SetPosition(ScreenPosition);
+	Marker->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 
 

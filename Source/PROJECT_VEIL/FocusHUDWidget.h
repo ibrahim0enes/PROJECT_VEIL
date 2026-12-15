@@ -25,6 +25,8 @@ protected:
 	
 	virtual void NativeConstruct() override;
 	
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UCanvasPanel> MarkerCanvas;
 	
@@ -42,12 +44,19 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Focus HUD")
 	FSlateColor CounterFullColor = FSlateColor(FLinearColor(1.0f, 0.5f, 0.0f));
 	
+	/** Height above the target's origin where markers are placed. */
+	UPROPERTY(EditDefaultsOnly, Category = "Focus HUD", meta = (Units = "cm"))
+	float MarkerHeightOffset = 100.0f;
+	
 private:
 	UFUNCTION()
 	void HandleTargetingActiveChanged(bool bIsActive);
 	
 	UFUNCTION()
 	void HandleSelectionChanged();
+	
+	/** Projects Target onto the screen and moves Marker there. Hides Marker if Target is invalid or behind the camera. */
+	void UpdateMarker(UWidget* Marker, const AActor* Target) const;
 	
 	TWeakObjectPtr<UTargetingComponent> TargetingComponent;
 };
