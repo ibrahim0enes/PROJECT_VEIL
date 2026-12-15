@@ -56,4 +56,11 @@ void UGA_Focus::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGamep
 
 void UGA_Focus::OnMarkEventReceived(FGameplayEventData Payload)
 {
+	UTargetingComponent* Targeting = TargetingComponent.Get();
+	if (!Targeting)
+	{
+		return;
+	}
+	const bool bChanged = Targeting->ToggleSelection(Targeting->GetCurrentAimedTarget());
+	UE_LOG(LogFocus, Display, TEXT("Mark: changed = %s"), bChanged ? TEXT("true") : TEXT("false"));
 }

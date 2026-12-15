@@ -14,6 +14,7 @@ UTimeDilationComponent::UTimeDilationComponent()
 
 	SlowingTags.AddTag(VeilTags::State_Focus);
 	SlowingTags.AddTag(VeilTags::State_Executing);
+	CompensateOwnerTags.AddTag(VeilTags::State_Executing);
 }
 
 void UTimeDilationComponent::BeginPlay()
@@ -27,7 +28,10 @@ void UTimeDilationComponent::BeginPlay()
 		return;
 	}
 	CachedASC = ASC;
-	for (const FGameplayTag& Tag : SlowingTags)
+	FGameplayTagContainer WatchedTags;
+	WatchedTags.AppendTags(SlowingTags);
+	WatchedTags.AppendTags(CompensateOwnerTags);
+	for (const FGameplayTag& Tag : WatchedTags)
 	{
 		TagEventHandles.Add(Tag, ASC->RegisterGameplayTagEvent(Tag, EGameplayTagEventType::NewOrRemoved).AddUObject(this, &UTimeDilationComponent::OnSlowingTagChanged));
 	}
@@ -71,6 +75,7 @@ void UTimeDilationComponent::UpdateTimeDilation()
 		return;
 	}
 	const bool bShouldSlow = ASC->HasAnyMatchingGameplayTags(SlowingTags);
+	const bool bShouldCompensate = bShouldSlow && ASC->HasAnyMatchingGameplayTags(CompensateOwnerTags);
 	const float TargetGlobal = bShouldSlow ? SlowTimeDilation : 1.0f;
 	UGameplayStatics::SetGlobalTimeDilation(this, TargetGlobal);
 	const float ActualGlobal = UGameplayStatics::GetGlobalTimeDilation(this);
@@ -81,9 +86,13 @@ void UTimeDilationComponent::UpdateTimeDilation()
 		return;
 	}
 	
-	const float OwnerDilation = (bShouldSlow && bCompensateOwner) ? 1.0f / FMath::Max(ActualGlobal, KINDA_SMALL_NUMBER) : 1.0f;
+	const float OwnerDilation = (bShouldCompensate) ? 1.0f / FMath::Max(ActualGlobal, KINDA_SMALL_NUMBER) : 1.0f;
 	OwnerActor->CustomTimeDilation = OwnerDilation;
 
-	UE_LOG(LogTimeDilation, Log, TEXT("Slowed: %s, Global: %.2f, Owner: %.2f"), bShouldSlow ? TEXT("true") : TEXT("false"), ActualGlobal, OwnerDilation);
+	UE_LOG(LogTimeDilation, Log, TEXT("Slowed: %s, Compensate: %s, Global: %.2f, Owner: %.2f"),
+		bShouldSlow ? TEXT("true") : TEXT("false"),
+		bShouldCompensate ? TEXT("true") : TEXT("false"),
+		ActualGlobal,
+		OwnerDilation);
 	
 }

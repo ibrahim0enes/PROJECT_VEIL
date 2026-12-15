@@ -32,7 +32,7 @@ protected:
 	float SlowTimeDilation = 0.1f;
 	
 	UPROPERTY(EditDefaultsOnly, Category="Time Dilation")
-	bool bCompensateOwner = true;
+	FGameplayTagContainer CompensateOwnerTags;
 	
 private:
 	void OnSlowingTagChanged(const FGameplayTag Tag, int32 NewCount);
