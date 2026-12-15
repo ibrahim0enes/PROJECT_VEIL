@@ -6,6 +6,10 @@
 #include "Abilities/GameplayAbility.h"
 #include "GA_Focus.generated.h"
 
+
+class UTargetingComponent;
+
+
 /**
  * 
  */
@@ -23,5 +27,11 @@ protected:
 
 	virtual void EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, 
 		const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled) override;
+private:
+	UFUNCTION()
+	void OnMarkEventReceived(FGameplayEventData Payload);
+	
+	TWeakObjectPtr<UTargetingComponent> TargetingComponent;
+
 
 };

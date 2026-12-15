@@ -2,6 +2,8 @@
 
 
 #include "GA_Focus.h"
+#include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
+#include "TargetingComponent.h"
 #include "VeilGameplayTags.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocus, Log , All);
@@ -29,6 +31,18 @@ void UGA_Focus::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const F
 		EndAbility(Handle,ActorInfo,ActivationInfo,true ,true );
 		return;
 	}
+	AActor* Avatar = GetAvatarActorFromActorInfo();
+	TargetingComponent = Avatar ? Avatar->FindComponentByClass<UTargetingComponent>() : nullptr;
+	if (!TargetingComponent.IsValid())
+	{
+		UE_LOG(LogFocus, Warning, TEXT("No TargetingComponent on %s"), *GetNameSafe(Avatar));
+		EndAbility(Handle,ActorInfo,ActivationInfo,true ,true );
+		return;
+	}
+	TargetingComponent->ClearSelection();
+	UAbilityTask_WaitGameplayEvent* MarkTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, VeilTags::Event_Focus_Mark, nullptr, false, true);
+	MarkTask->EventReceived.AddDynamic(this, &UGA_Focus::OnMarkEventReceived);
+	MarkTask->ReadyForActivation();
 	UE_LOG(LogFocus, Display, TEXT("Focus activated"));
 }
 
@@ -38,4 +52,8 @@ void UGA_Focus::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGamep
 	UE_LOG(LogFocus, Display, TEXT("Focus ended, Cancelled: %d"), bWasCancelled);
 	
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+}
+
+void UGA_Focus::OnMarkEventReceived(FGameplayEventData Payload)
+{
 }
