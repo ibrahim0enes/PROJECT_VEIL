@@ -121,7 +121,8 @@ AActor* UTargetingComponent::FindAimedTarget()
 	FVector Start;
 	FRotator Rotation;
 	OwnerController->GetPlayerViewPoint(Start, Rotation);
-	const FVector End = Start + Rotation.Vector() * TraceDistance;
+	const float TraceLength = FVector::Dist(Start , OwnerPawn->GetActorLocation())+ Radius;
+	const FVector End = Start + Rotation.Vector() * TraceLength;
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(TargetingFindAimedTarget), false, OwnerPawn);
 

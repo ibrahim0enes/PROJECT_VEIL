@@ -29,11 +29,6 @@ public:
 		meta = (ClampMin = "0.0", UIMin = "0.0", UIMax = "5000.0", Units = "cm"))
 	float Radius = 1500.0f;
 	
-	/** Max trace length from the camera. Must cover camera boom length + Radius (currently 400 + 1500). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting",
-		meta = (ClampMin = "0.0", UIMin = "0.0", UIMax = "5000.0", Units = "cm"))
-	float TraceDistance = 1900.0f;
-
 	/** Valid targets found by the last FindTargets() scan. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Targeting")
 	TArray<TObjectPtr<AActor>> CandidateActors;
