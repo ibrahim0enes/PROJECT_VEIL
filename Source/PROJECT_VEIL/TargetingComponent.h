@@ -2,10 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameplayTagContainer.h"
 #include "TargetingComponent.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSelectionChanged);
+class UAbilitySystemComponent;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSelectionChanged);
 
 /**
  * Scans the owner's surroundings and collects candidate actors.
@@ -34,6 +36,9 @@ public:
 	/** Clears all selected targets */
 	UFUNCTION(BlueprintCallable, Category = "Targeting")
 	void ClearSelection();
+	/** Target currently under the crosshair while in Focus, or nullptr. */
+	FORCEINLINE AActor* GetCurrentAimedTarget() const {return CurrentAimedTarget;}
+	
 	
 	/** Broadcast when SelectedTargets changes */
 	UPROPERTY(BlueprintAssignable, Category = "Targeting")
@@ -55,14 +60,34 @@ public:
 		meta = (EditCondition = "bDrawDebug", ClampMin = "0.0", Units = "s"))
 	float DebugDuration = 5.0f;
 protected:
+	virtual void BeginPlay() override;
+	
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	
+	virtual void TickComponent(float DeltaTime, enum ELevelTick TickType, FActorComponentTickFunction *ThisTickFunction) override;
+	
 	UPROPERTY(EditDefaultsOnly, Category = "Targeting", meta = (ClampMin = "1"))
 	int32 MaxSelectedTargets = 5;
 	
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Targeting")
 	TArray<TObjectPtr<AActor>> SelectedTargets;
+	
+	/** Valid target under the crosshair, updated every tick while in Focus. */
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Targeting")
+	TObjectPtr<AActor> CurrentAimedTarget;
+	
 private:
+	void OnFocusTagChanged(const FGameplayTag Tag, int32 NewCount);
+	
+	float GetDebugLifetime() const;
+	
+	void DrawSelectionDebug() const;
+	
 	bool IsValidTarget(AActor *Actor) const;
 	
 	bool IsWithinRange(const AActor* Target) const; 
-
+	
+	TWeakObjectPtr<UAbilitySystemComponent>  CachedASC;
+	
+	FDelegateHandle FocusTagHandle;
 };

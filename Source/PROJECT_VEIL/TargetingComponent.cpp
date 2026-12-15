@@ -34,8 +34,8 @@ namespace TargetingDebug
 
 UTargetingComponent::UTargetingComponent()
 {
-	// Scans run on demand, no tick needed.
-	PrimaryComponentTick.bCanEverTick = false;
+	// Ticks only while the owner is in Focus
+	PrimaryComponentTick.bCanEverTick = true;
 }
 
 void UTargetingComponent::FindTargets()
