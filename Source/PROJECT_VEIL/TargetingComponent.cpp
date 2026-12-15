@@ -7,9 +7,14 @@
 #include "GameFramework/Controller.h"
 #include "DrawDebugHelpers.h"
 #include "PROJECT_VEIL.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "VeilGameplayTags.h"
 #include "Targetable.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogTargeting, Log, All);
+
+
 
 #if ENABLE_DRAW_DEBUG
 namespace TargetingDebug
@@ -36,6 +41,7 @@ UTargetingComponent::UTargetingComponent()
 {
 	// Ticks only while the owner is in Focus
 	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
 }
 
 void UTargetingComponent::FindTargets()
@@ -92,13 +98,13 @@ void UTargetingComponent::FindTargets()
 		{
 			const FVector ActorLocation = Actor->GetActorLocation();
 
-			DrawDebugLine(World, Center, ActorLocation, FColor::Yellow, false, DebugDuration, 0, 2.0f);
+			DrawDebugLine(World, Center, ActorLocation, FColor::Yellow, false, GetDebugLifetime(), 0, 2.0f);
 			DrawDebugString(World, ActorLocation + FVector(0.0f, 0.0f, TargetingDebug::NameZOffset),
-				TargetingDebug::GetDebugName(Actor), nullptr, FColor::Yellow, DebugDuration, true);
+				TargetingDebug::GetDebugName(Actor), nullptr, FColor::Yellow, GetDebugLifetime(), true);
 		}
 
 		const FColor SphereColor = CandidateActors.IsEmpty() ? FColor::Red : FColor::Green;
-		DrawDebugSphere(World, Center, Radius, 16, SphereColor, false, DebugDuration, 0, 2.0f);
+		DrawDebugSphere(World, Center, Radius, 16, SphereColor, false, GetDebugLifetime(), 0, 2.0f);
 	}
 #endif
 }
@@ -150,20 +156,20 @@ AActor* UTargetingComponent::FindAimedTarget()
 		const FColor LineColor = AimedTarget ? FColor::Green : FColor::Red;
 		const FVector LineEnd = bHit ? Hit.ImpactPoint : End;
 
-		DrawDebugLine(World, Start, LineEnd, LineColor, false, DebugDuration, 0, 2.0f);
+		DrawDebugLine(World, Start, LineEnd, LineColor, false, GetDebugLifetime(), 0, 2.0f);
 
 		if (bHit)
 		{
-			DrawDebugPoint(World, Hit.ImpactPoint, 12.0f, LineColor, false, DebugDuration);
+			DrawDebugPoint(World, Hit.ImpactPoint, 12.0f, LineColor, false, GetDebugLifetime());
 		}
 
 		if (AimedTarget)
 		{
 			const FVector TargetLocation = AimedTarget->GetActorLocation();
 
-			DrawDebugSphere(World, TargetLocation, TargetingDebug::AimedHighlightRadius, 12, FColor::Green, false, DebugDuration, 0, 2.0f);
+			DrawDebugSphere(World, TargetLocation, TargetingDebug::AimedHighlightRadius, 12, FColor::Green, false, GetDebugLifetime(), 0, 2.0f);
 			DrawDebugString(World, TargetLocation + FVector(0.0f, 0.0f, TargetingDebug::NameZOffset),
-				TargetingDebug::GetDebugName(AimedTarget), nullptr, FColor::Green, DebugDuration, true);
+				TargetingDebug::GetDebugName(AimedTarget), nullptr, FColor::Green, GetDebugLifetime(), true);
 		}
 	}
 #endif
@@ -204,6 +210,93 @@ void UTargetingComponent::ClearSelection()
 	SelectedTargets.Reset();
 	OnSelectionChanged.Broadcast();
 }
+
+void UTargetingComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwner());
+	if (!ASC)
+	{
+		UE_LOG(LogTargeting, Warning, TEXT("No ASC found on %s"), *GetNameSafe(GetOwner()));
+		return;
+	}
+
+	CachedASC = ASC;
+
+	FocusTagHandle = ASC->RegisterGameplayTagEvent(VeilTags::State_Focus, EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &UTargetingComponent::OnFocusTagChanged);
+
+	// Sync with the current state in case the owner is already in Focus.
+	OnFocusTagChanged(VeilTags::State_Focus, ASC->GetTagCount(VeilTags::State_Focus));
+}
+
+
+void UTargetingComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UAbilitySystemComponent* ASC = CachedASC.Get())
+	{
+		ASC->UnregisterGameplayTagEvent(FocusTagHandle, VeilTags::State_Focus, EGameplayTagEventType::NewOrRemoved);
+	}
+
+	FocusTagHandle.Reset();
+	CachedASC.Reset();
+
+	Super::EndPlay(EndPlayReason);
+}
+
+
+void UTargetingComponent::TickComponent(float DeltaTime, enum ELevelTick TickType,
+	FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	CurrentAimedTarget = FindAimedTarget();
+	DrawSelectionDebug();
+}
+
+void UTargetingComponent::OnFocusTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (NewCount > 0)
+	{
+		SetComponentTickEnabled(true);
+	}
+	else
+	{
+		SetComponentTickEnabled(false);
+		CurrentAimedTarget = nullptr;
+	}
+}
+
+float UTargetingComponent::GetDebugLifetime() const
+{
+	return IsComponentTickEnabled() ? -1.f : DebugDuration;
+}
+
+void UTargetingComponent::DrawSelectionDebug() const
+{
+#if ENABLE_DRAW_DEBUG
+	UWorld* World = GetWorld();
+	if (!bDrawDebug || !World)
+	{
+		return;
+	}
+
+	for (const AActor* Actor : SelectedTargets)
+	{
+		if (!IsValid(Actor))
+		{
+			continue;
+		}
+
+		// Above the green name label so the two don't overlap.
+		const FVector MarkerLocation = Actor->GetActorLocation() + FVector(0.0f, 0.0f, 170.0f);
+
+		DrawDebugSphere(World, MarkerLocation, 25.0f, 12, FColor::Orange, false, GetDebugLifetime(), 0, 2.0f);
+		DrawDebugString(World, MarkerLocation, TEXT("SELECTED"), nullptr, FColor::Orange, GetDebugLifetime(), true);
+	}
+#endif
+}
+
 
 bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 {
