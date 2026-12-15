@@ -48,6 +48,11 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Focus HUD", meta = (Units = "cm"))
 	float MarkerHeightOffset = 100.0f;
 	
+	/** "Widget class used for each selection marker in the pool." */
+	UPROPERTY(EditDefaultsOnly, Category = "Focus HUD")
+	TSubclassOf<UUserWidget> SelectedMarkerClass;
+	
+	
 private:
 	UFUNCTION()
 	void HandleTargetingActiveChanged(bool bIsActive);
@@ -57,6 +62,11 @@ private:
 	
 	/** Projects Target onto the screen and moves Marker there. Hides Marker if Target is invalid or behind the camera. */
 	void UpdateMarker(UWidget* Marker, const AActor* Target) const;
+	
+	void BuildMarkerPool(int32 Count);
+	
+	UPROPERTY()
+	TArray<TObjectPtr<UUserWidget>> SelectedMarkers;
 	
 	TWeakObjectPtr<UTargetingComponent> TargetingComponent;
 };

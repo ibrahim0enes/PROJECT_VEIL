@@ -7,6 +7,7 @@
 #include "Components/TextBlock.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/CanvasPanel.h"
 
 #define LOCTEXT_NAMESPACE "FocusHUD"
 
@@ -28,6 +29,7 @@ void UFocusHUDWidget::NativeConstruct()
 	
 	Targeting->OnTargetingActiveChanged.AddDynamic(this, &UFocusHUDWidget::HandleTargetingActiveChanged);
 	Targeting->OnSelectionChanged.AddDynamic(this, &UFocusHUDWidget::HandleSelectionChanged);
+	BuildMarkerPool(Targeting->GetMaxSelectedTargets());
 	HandleTargetingActiveChanged(Targeting->IsTargetingActive());
 	HandleSelectionChanged();
 }
@@ -42,6 +44,14 @@ void UFocusHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
  
 	UpdateMarker(AimMarker, Targeting->GetCurrentAimedTarget());
+	const TArray<TObjectPtr<AActor>>& Selected = Targeting->GetSelectedTargets();
+	for (int32 i = 0; i < SelectedMarkers.Num(); ++i)
+	{
+		const AActor* Target = i < Selected.Num() ? Selected[i].Get() : nullptr;
+		UpdateMarker(SelectedMarkers[i].Get(), Target);
+	}
+
+	
 }
 
 void UFocusHUDWidget::HandleTargetingActiveChanged(bool bIsActive)
@@ -94,6 +104,34 @@ void UFocusHUDWidget::UpdateMarker(UWidget* Marker, const AActor* Target) const
 
 	CanvasSlot->SetPosition(ScreenPosition);
 	Marker->SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
+void UFocusHUDWidget::BuildMarkerPool(int32 Count)
+{
+	if (!SelectedMarkerClass)
+	{
+		UE_LOG(LogFocusHUD, Warning, TEXT("SelectedMarkerClass not set"));
+		return;
+	}
+	if (SelectedMarkers.Num() > 0)
+	{
+		return;
+	}
+	for (int32 i = 0; i < Count; ++i)
+	{
+		UUserWidget* Marker = CreateWidget<UUserWidget>(this, SelectedMarkerClass);
+		if (!Marker)
+		{
+			continue;
+		}
+		UCanvasPanelSlot* CanvasSlot = MarkerCanvas->AddChildToCanvas(Marker);
+		CanvasSlot->SetAnchors(FAnchors(0.f, 0.f));
+		CanvasSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		CanvasSlot->SetAutoSize(true);
+		
+		Marker->SetVisibility(ESlateVisibility::Collapsed);
+		SelectedMarkers.Add(Marker);
+	}
 }
 
 
