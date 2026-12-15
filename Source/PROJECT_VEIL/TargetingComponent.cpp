@@ -126,6 +126,10 @@ AActor* UTargetingComponent::FindAimedTarget()
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(TargetingFindAimedTarget), false, OwnerPawn);
 
+	TArray<AActor*> AttachedActors;
+	OwnerPawn->GetAttachedActors(AttachedActors, true, true);
+	Params.AddIgnoredActors(AttachedActors);
+	
 	FHitResult Hit;
 	const bool bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params);
 
