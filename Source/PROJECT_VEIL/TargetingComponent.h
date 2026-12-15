@@ -8,6 +8,8 @@
 class UAbilitySystemComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSelectionChanged);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTargetingActiveChanged, bool, bIsActive);
+
 
 /**
  * Scans the owner's surroundings and collects candidate actors.
@@ -39,10 +41,19 @@ public:
 	/** Target currently under the crosshair while in Focus, or nullptr. */
 	FORCEINLINE AActor* GetCurrentAimedTarget() const {return CurrentAimedTarget;}
 	
+	/** True while Focus targeting is running. Lets late subscribers sync. */
+	FORCEINLINE bool IsTargetingActive() const {return IsComponentTickEnabled();}
+	
+	/** Maximum number of targets that can be selected. */
+	FORCEINLINE int32 GetMaxSelectedTargets() const {return MaxSelectedTargets;}
 	
 	/** Broadcast when SelectedTargets changes */
 	UPROPERTY(BlueprintAssignable, Category = "Targeting")
 	FOnSelectionChanged OnSelectionChanged;
+	
+	/** Broadcast when Focus targeting turns on or off. */
+	UPROPERTY(BlueprintAssignable, Category = "Targeting")
+	FOnTargetingActiveChanged OnTargetingActiveChanged;
 	
 	/** Scan radius around the owner. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting",

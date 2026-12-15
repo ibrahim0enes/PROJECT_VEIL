@@ -257,15 +257,13 @@ void UTargetingComponent::TickComponent(float DeltaTime, enum ELevelTick TickTyp
 
 void UTargetingComponent::OnFocusTagChanged(const FGameplayTag Tag, int32 NewCount)
 {
-	if (NewCount > 0)
+	const bool bActive = NewCount > 0;
+	SetComponentTickEnabled(bActive);
+	if (!bActive)
 	{
-		SetComponentTickEnabled(true);
-	}
-	else
-	{
-		SetComponentTickEnabled(false);
 		CurrentAimedTarget = nullptr;
 	}
+	OnTargetingActiveChanged.Broadcast(bActive);
 }
 
 float UTargetingComponent::GetDebugLifetime() const
