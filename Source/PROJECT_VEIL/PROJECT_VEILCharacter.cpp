@@ -65,7 +65,11 @@ void APROJECT_VEILCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 {
 	// Set up action bindings
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
-		//Focus
+		
+		// FocusMarkAction
+		EnhancedInputComponent->BindAction(FocusMarkAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::OnFocusMarkInput);
+		
+		// Focus
 		EnhancedInputComponent->BindAction(FocusAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::OnFocusInput);
 	
 		// Jumping
@@ -171,6 +175,21 @@ void APROJECT_VEILCharacter::OnFocusInput()
 	}
 
 
+}
+
+void APROJECT_VEILCharacter::OnFocusMarkInput()
+{
+	if (!AbilitySystemComponent)
+	{
+		return;
+	}
+	
+	FGameplayEventData Payload;
+	Payload.EventTag = VeilTags::Event_Focus_Mark;
+	Payload.Instigator = this;
+	AbilitySystemComponent->HandleGameplayEvent(Payload.EventTag, &Payload);
+	UE_LOG(LogPROJECT_VEIL, Log, TEXT("Focus mark event sent"));
+	
 }
 
 void APROJECT_VEILCharacter::PossessedBy(AController* NewController)

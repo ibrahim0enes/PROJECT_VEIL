@@ -56,6 +56,9 @@ protected:
 	
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* FocusAction;
+	
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* FocusMarkAction;
 
 public:
 
@@ -74,6 +77,8 @@ protected:
 	void Look(const FInputActionValue& Value);
 	
 	void OnFocusInput();
+	
+	void OnFocusMarkInput();
 
 public:
 
