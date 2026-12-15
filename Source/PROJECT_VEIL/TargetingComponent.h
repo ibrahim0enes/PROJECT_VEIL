@@ -4,6 +4,9 @@
 #include "Components/ActorComponent.h"
 #include "TargetingComponent.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnSelectionChanged);
+
+
 /**
  * Scans the owner's surroundings and collects candidate actors.
  * The Focus system reads candidates from this component.
@@ -23,7 +26,19 @@ public:
 	/** Traces from the player's view point and returns the valid target under the crosshair, or nullptr. */
 	UFUNCTION(BlueprintCallable, Category = "Targeting")
 	AActor* FindAimedTarget();
-
+	
+	/** Adds or removes a target. Returns true if the selection changed */
+	UFUNCTION(BlueprintCallable, Category = "Targeting")
+	bool ToggleSelection(AActor* Target);
+	
+	/** Clears all selected targets */
+	UFUNCTION(BlueprintCallable, Category = "Targeting")
+	void ClearSelection();
+	
+	/** Broadcast when SelectedTargets changes */
+	UPROPERTY(BlueprintAssignable, Category = "Targeting")
+	FOnSelectionChanged OnSelectionChanged;
+	
 	/** Scan radius around the owner. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting",
 		meta = (ClampMin = "0.0", UIMin = "0.0", UIMax = "5000.0", Units = "cm"))
@@ -39,7 +54,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting|Debug",
 		meta = (EditCondition = "bDrawDebug", ClampMin = "0.0", Units = "s"))
 	float DebugDuration = 5.0f;
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Targeting", meta = (ClampMin = "1"))
+	int32 MaxSelectedTargets = 5;
 	
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Targeting")
+	TArray<TObjectPtr<AActor>> SelectedTargets;
 private:
 	bool IsValidTarget(AActor *Actor) const;
 	

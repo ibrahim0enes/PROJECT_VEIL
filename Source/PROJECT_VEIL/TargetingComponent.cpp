@@ -171,6 +171,40 @@ AActor* UTargetingComponent::FindAimedTarget()
 	return AimedTarget;
 }
 
+bool UTargetingComponent::ToggleSelection(AActor* Target)
+{
+	if (!IsValidTarget(Target) || !IsWithinRange(Target))
+	{
+		return false;
+	}
+	
+	if (SelectedTargets.Remove(Target) > 0)
+	{
+		OnSelectionChanged.Broadcast();
+		return true;
+	}
+	
+	if (SelectedTargets.Num() >= MaxSelectedTargets)
+	{
+		UE_LOG(LogTargeting, Log, TEXT("Selection full"));
+		return false;
+	}
+	
+	SelectedTargets.Add(Target);
+	OnSelectionChanged.Broadcast();
+	return true;
+}
+
+void UTargetingComponent::ClearSelection()
+{
+	if (SelectedTargets.IsEmpty())
+	{
+		return;
+	}
+	SelectedTargets.Reset();
+	OnSelectionChanged.Broadcast();
+}
+
 bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 {
 	return IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor);
@@ -179,7 +213,9 @@ bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 bool UTargetingComponent::IsWithinRange(const AActor* Target) const
 {
 	const AActor* OwnerActor = GetOwner();
-	if (!OwnerActor || !Target) return false;
-	
+	if (!OwnerActor || !Target)
+	{
+		return false;
+	}
 	return  FVector::DistSquared(OwnerActor->GetActorLocation(), Target ->GetActorLocation()) <= FMath::Square(Radius);
 }
