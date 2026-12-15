@@ -4,12 +4,16 @@
 
 namespace VeilTags
 {
-	// Ability kimlikleri
+	//  Ability ID
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Focus);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_FocusExecution);
 	
-	// Durumlar
+	// States
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Focus);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Executing);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Neutralized);
+	
+	// Events
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Focus_Mark);
+
 }
