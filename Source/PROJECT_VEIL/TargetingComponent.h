@@ -46,5 +46,8 @@ public:
 	float DebugDuration = 5.0f;
 	
 private:
-	bool IsValidTarget(AActor *Actor) const; 
+	bool IsValidTarget(AActor *Actor) const;
+	
+	bool IsWithinRange(const AActor* Target) const; 
+
 };

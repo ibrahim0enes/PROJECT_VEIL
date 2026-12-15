@@ -73,11 +73,15 @@ void UTargetingComponent::FindTargets()
 		{
 			continue;
 		}
-
+		
+		if (!IsWithinRange (Actor))
+		{
+			continue;
+		}
 		CandidateActors.AddUnique(Actor);
 	}
 
-	// Total overlap results vs unique actors that passed IsValidTarget().
+	// Total overlap results vs unique actors that passed IsValidTarget() and IsWithinRange().
 	UE_LOG(LogTargeting, Log, TEXT("FindTargets: %d overlaps, %d unique candidates"),
 		Overlaps.Num(), CandidateActors.Num());
 
@@ -129,9 +133,7 @@ AActor* UTargetingComponent::FindAimedTarget()
 	{
 		AActor* HitActor = Hit.GetActor();
 
-		// IsValidTarget runs first, so HitActor is safe to use in the distance check.
-		if (IsValidTarget(HitActor)
-			&& FVector::DistSquared(OwnerPawn->GetActorLocation(), HitActor->GetActorLocation()) <= FMath::Square(Radius))
+		if (IsValidTarget(HitActor) && IsWithinRange(HitActor))
 		{
 			AimedTarget = HitActor;
 		}
@@ -167,4 +169,12 @@ AActor* UTargetingComponent::FindAimedTarget()
 bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 {
 	return IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor);
+}
+
+bool UTargetingComponent::IsWithinRange(const AActor* Target) const
+{
+	const AActor* OwnerActor = GetOwner();
+	if (!OwnerActor || !Target) return false;
+	
+	return  FVector::DistSquared(OwnerActor->GetActorLocation(), Target ->GetActorLocation()) <= FMath::Square(Radius);
 }
