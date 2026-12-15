@@ -85,9 +85,13 @@ private:
 	
 	bool IsValidTarget(AActor *Actor) const;
 	
-	bool IsWithinRange(const AActor* Target) const; 
+	bool IsWithinRange(const AActor* Target) const;
+	
+	void PruneSelection();
 	
 	TWeakObjectPtr<UAbilitySystemComponent>  CachedASC;
 	
 	FDelegateHandle FocusTagHandle;
+	
+	
 };

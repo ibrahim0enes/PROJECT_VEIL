@@ -251,6 +251,7 @@ void UTargetingComponent::TickComponent(float DeltaTime, enum ELevelTick TickTyp
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	CurrentAimedTarget = FindAimedTarget();
+	PruneSelection();
 	DrawSelectionDebug();
 }
 
@@ -311,4 +312,19 @@ bool UTargetingComponent::IsWithinRange(const AActor* Target) const
 		return false;
 	}
 	return  FVector::DistSquared(OwnerActor->GetActorLocation(), Target ->GetActorLocation()) <= FMath::Square(Radius);
+}
+
+void UTargetingComponent::PruneSelection()
+{
+	// Same rule as ToggleSelection: selected means currently selectable.
+	const int32 RemovedCount = SelectedTargets.RemoveAll([this](const TObjectPtr<AActor>& Actor)
+	{
+		return !IsValidTarget(Actor) || !IsWithinRange(Actor);
+	});
+
+	if (RemovedCount > 0)
+	{
+		UE_LOG(LogTargeting, Log, TEXT("Pruned %d targets"), RemovedCount);
+		OnSelectionChanged.Broadcast();
+	}
 }
