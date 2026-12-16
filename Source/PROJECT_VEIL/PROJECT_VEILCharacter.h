@@ -16,6 +16,7 @@ struct FInputActionValue;
 class UAbilitySystemComponent;
 class UGameplayAbility;
 class UTimeDilationComponent;
+struct FGameplayTag;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -59,6 +60,9 @@ protected:
 	
 	UPROPERTY(EditAnywhere, Category="Input")
 	UInputAction* FocusMarkAction;
+	
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* FocusExecuteAction;
 
 public:
 
@@ -79,6 +83,8 @@ protected:
 	void OnFocusInput();
 	
 	void OnFocusMarkInput();
+	
+	void OnFocusExecuteInput();
 
 public:
 
@@ -127,6 +133,9 @@ public:
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	
 private:
+	/** Sends a gameplay event with EventTag to this character's ASC. */
+	void SendGameplayEventToSelf(FGameplayTag EventTag);
+	
 	bool bStartupAbilitiesGranted = false; 
 };
 

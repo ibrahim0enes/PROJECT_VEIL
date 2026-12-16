@@ -69,6 +69,8 @@ void APROJECT_VEILCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 		// FocusMarkAction
 		EnhancedInputComponent->BindAction(FocusMarkAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::OnFocusMarkInput);
 		
+		EnhancedInputComponent->BindAction(FocusExecuteAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::OnFocusExecuteInput);
+		
 		// Focus
 		EnhancedInputComponent->BindAction(FocusAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::OnFocusInput);
 	
@@ -82,6 +84,9 @@ void APROJECT_VEILCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APROJECT_VEILCharacter::Look);
+		
+
+
 	}
 	else
 	{
@@ -179,17 +184,12 @@ void APROJECT_VEILCharacter::OnFocusInput()
 
 void APROJECT_VEILCharacter::OnFocusMarkInput()
 {
-	if (!AbilitySystemComponent)
-	{
-		return;
-	}
-	
-	FGameplayEventData Payload;
-	Payload.EventTag = VeilTags::Event_Focus_Mark;
-	Payload.Instigator = this;
-	AbilitySystemComponent->HandleGameplayEvent(Payload.EventTag, &Payload);
-	UE_LOG(LogPROJECT_VEIL, Log, TEXT("Focus mark event sent"));
-	
+	SendGameplayEventToSelf(VeilTags::Event_Focus_Mark);
+}
+
+void APROJECT_VEILCharacter::OnFocusExecuteInput()
+{
+	SendGameplayEventToSelf(VeilTags::Event_Focus_Execute);
 }
 
 void APROJECT_VEILCharacter::PossessedBy(AController* NewController)
@@ -205,6 +205,18 @@ void APROJECT_VEILCharacter::PossessedBy(AController* NewController)
 UAbilitySystemComponent* APROJECT_VEILCharacter::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;
+}
+
+void APROJECT_VEILCharacter::SendGameplayEventToSelf(FGameplayTag EventTag)
+{
+	if (!AbilitySystemComponent)
+	{
+		return;
+	}
+	FGameplayEventData Payload;
+	Payload.EventTag = EventTag;
+	Payload.Instigator = this;
+	AbilitySystemComponent->HandleGameplayEvent(Payload.EventTag, &Payload);
 }
 
 void APROJECT_VEILCharacter::GrantStartupAbilities()

@@ -13,5 +13,6 @@ namespace VeilTags
 	
 	// Events
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Focus_Mark, "Event.Focus.Mark", "Player requests to mark the aimed target during Focus");
-	
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Event_Focus_Execute, "Event.Focus.Execute", "Player requests to execute selected targets");
+
 }
