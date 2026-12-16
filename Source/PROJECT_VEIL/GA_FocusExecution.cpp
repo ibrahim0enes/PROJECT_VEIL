@@ -6,7 +6,7 @@
 #include "TargetingComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Abilities/Tasks/AbilityTask_WaitDelay.h"
+#include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Targetable.h"
 
 
@@ -69,7 +69,13 @@ bool UGA_FocusExecution::CanActivateAbility(const FGameplayAbilitySpecHandle Han
 	{
 		return false;
 	}
-
+	
+	if (!AttackMontage)
+	{
+		UE_LOG(LogFocusExecution, Warning, TEXT("AttackMontage not set"));
+		return false;
+	}
+	
 	if (!ActorInfo)
 	{
 		return false;
@@ -148,11 +154,11 @@ void UGA_FocusExecution::ProcessNextTarget()
 	}
 	TeleportToTarget(Target);
 	
-	UAbilityTask_WaitDelay* DelayTask = UAbilityTask_WaitDelay::WaitDelay(this, TempStepDelay);
-	DelayTask->OnFinish.AddDynamic(this, &UGA_FocusExecution::OnTempStepFinished);
-	DelayTask->ReadyForActivation();
-	
-	
+	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, AttackPlayRate);
+	MontageTask->OnBlendOut.AddDynamic(this, &UGA_FocusExecution::OnAttackBlendOut);
+	MontageTask->OnInterrupted.AddDynamic(this, &UGA_FocusExecution::OnAttackInterrupted);
+	MontageTask->OnCancelled.AddDynamic(this, &UGA_FocusExecution::OnAttackInterrupted);
+	MontageTask->ReadyForActivation();
 }
 
 void UGA_FocusExecution::TeleportToTarget(AActor* Target)
@@ -183,7 +189,14 @@ void UGA_FocusExecution::TeleportToTarget(AActor* Target)
 	UE_LOG(LogFocusExecution, Log, TEXT("Teleport to %s"), *GetNameSafe(Target));
 }
 
-void UGA_FocusExecution::OnTempStepFinished()
+void UGA_FocusExecution::OnAttackBlendOut()
 {
+	UE_LOG(LogFocusExecution, Log, TEXT("Attack finished"));
 	ProcessNextTarget();
+}
+
+void UGA_FocusExecution::OnAttackInterrupted()
+{
+	UE_LOG(LogFocusExecution, Warning, TEXT("Attack interrupted, aborting sequence"));
+	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
 }

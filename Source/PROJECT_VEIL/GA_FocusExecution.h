@@ -7,6 +7,7 @@
 #include "GA_FocusExecution.generated.h"
 
 class UTargetingComponent;
+class UAnimMontage;
 
 /**
  * 
@@ -34,10 +35,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Execution", meta = (ClampMin = "0.0", Units = "cm"))
 	float AttackDistance = 100.f;
 	
-	/** TEMP: replaced by montage in 8.5. */
-	UPROPERTY(EditDefaultsOnly, Category = "Execution", meta = (ClampMin = "0.0", Units = "s"))
-	float TempStepDelay = 0.05f;
+	/** Attack played on each target. Assigned in the BP child. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution")
+	TObjectPtr<UAnimMontage> AttackMontage = nullptr;
 	
+	/** Playback speed of AttackMontage. Higher = faster sequence. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution", meta = (ClampMin = "0.1"))
+	float AttackPlayRate = 1.f;
+
 private:
 	/** Finds the TargetingComponent on the avatar. Static so const CanActivateAbility can use it. */
 	static UTargetingComponent* FindTargetingComponent(const AActor* Avatar);
@@ -56,8 +61,12 @@ private:
 	/** Places the avatar AttackDistance in front of Target, facing it. */
 	void TeleportToTarget(AActor* Target);
 	
-	/** TEMP: called when the step delay ends. Replaced by montage in 8.5. */
+	/** Attack is finishing normally: move to the next target. */
 	UFUNCTION()
-	void OnTempStepFinished();
+	void OnAttackBlendOut();
+	
+	/** Attack was interrupted or the ability was cancelled: end the sequence. */
+	UFUNCTION()
+	void OnAttackInterrupted();
 	
 };
