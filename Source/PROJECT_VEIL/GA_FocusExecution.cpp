@@ -6,8 +6,6 @@
 #include "TargetingComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Abilities/Tasks/AbilityTask_WaitDelay.h"
-#include "Targetable.h"
 
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocusExecution, Log, All);
@@ -48,9 +46,11 @@ void UGA_FocusExecution::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 	}
 	
 	UE_LOG(LogFocusExecution, Log, TEXT("Execution activated, %d targets"), TargetQueue.Num());
+	EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
 	
-	CurrentTargetIndex = INDEX_NONE;
-	ProcessNextTarget();
+	
+	
+	
 }
 
 void UGA_FocusExecution::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -127,34 +127,6 @@ bool UGA_FocusExecution::BuildTargetQueue()
 	return !TargetQueue.IsEmpty();
 }
 
-void UGA_FocusExecution::ProcessNextTarget()
-{
-	AActor* Target = nullptr;
-	while (true)
-	{
-		++CurrentTargetIndex;
-		if (CurrentTargetIndex >= TargetQueue.Num())
-		{
-			UE_LOG(LogFocusExecution, Log, TEXT("Sequence complete"));
-			EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
-			return ;
-		}
-		Target = TargetQueue[CurrentTargetIndex].Get();
-		if (IsValid(Target) && Target->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Target))
-		{
-			break;
-		}
-		UE_LOG(LogFocusExecution, Log, TEXT("Skipping invalid target"));
-	}
-	TeleportToTarget(Target);
-	
-	UAbilityTask_WaitDelay* DelayTask = UAbilityTask_WaitDelay::WaitDelay(this, TempStepDelay);
-	DelayTask->OnFinish.AddDynamic(this, &UGA_FocusExecution::OnTempStepFinished);
-	DelayTask->ReadyForActivation();
-	
-	
-}
-
 void UGA_FocusExecution::TeleportToTarget(AActor* Target)
 {
 	ACharacter* Character = Cast<ACharacter>(GetAvatarActorFromActorInfo());
@@ -181,9 +153,4 @@ void UGA_FocusExecution::TeleportToTarget(AActor* Target)
 	
 	Character->SetActorLocationAndRotation(Destination, FacingRotation, false, nullptr, ETeleportType::TeleportPhysics);
 	UE_LOG(LogFocusExecution, Log, TEXT("Teleport to %s"), *GetNameSafe(Target));
-}
-
-void UGA_FocusExecution::OnTempStepFinished()
-{
-	ProcessNextTarget();
 }
