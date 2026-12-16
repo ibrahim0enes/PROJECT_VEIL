@@ -1,0 +1,127 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "GA_FocusExecution.h"
+#include "VeilGameplayTags.h"
+#include "TargetingComponent.h"
+#include "TargetingComponent.h"
+
+
+DEFINE_LOG_CATEGORY_STATIC(LogFocusExecution, Log, All);
+
+UGA_FocusExecution::UGA_FocusExecution()
+{
+	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerExecution;
+	
+	FGameplayTagContainer AssetTagContainer;
+	AssetTagContainer.AddTag(VeilTags::Ability_FocusExecution);
+	ActivationRequiredTags.AddTag(VeilTags::State_Focus);
+	SetAssetTags(AssetTagContainer);
+	
+	ActivationOwnedTags.AddTag(VeilTags::State_Executing);
+	CancelAbilitiesWithTag.AddTag(VeilTags::Ability_Focus);
+	
+	FAbilityTriggerData TriggerData;
+	TriggerData.TriggerTag = VeilTags::Event_Focus_Execute;
+	TriggerData.TriggerSource = EGameplayAbilityTriggerSource::GameplayEvent;
+	AbilityTriggers.Add(TriggerData);
+}
+
+void UGA_FocusExecution::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
+	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo,
+	const FGameplayEventData* TriggerEventData)
+{
+	if (!CommitAbility(Handle,ActorInfo,ActivationInfo))
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);		
+		return;
+	}
+	
+	if (!BuildTargetQueue())
+	{
+		UE_LOG(LogFocusExecution, Warning, TEXT("Execution: no valid targets"));
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
+	
+	UE_LOG(LogFocusExecution, Log, TEXT("Execution activated, %d targets"), TargetQueue.Num());
+	EndAbility(Handle, ActorInfo, ActivationInfo, true, false);
+	
+	
+	
+	
+}
+
+void UGA_FocusExecution::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+{
+	UE_LOG(LogFocusExecution, Display, TEXT("Execution ended, Cancelled: %s"), bWasCancelled ? TEXT("true") : TEXT("false"));
+	TargetQueue.Reset();
+	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
+}
+
+bool UGA_FocusExecution::CanActivateAbility(const FGameplayAbilitySpecHandle Handle,
+	const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags,
+	const FGameplayTagContainer* TargetTags, FGameplayTagContainer* OptionalRelevantTags) const
+{
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
+	{
+		return false;
+	}
+
+	if (!ActorInfo)
+	{
+		return false;
+	}
+
+	const UTargetingComponent* Targeting = FindTargetingComponent(ActorInfo->AvatarActor.Get());
+	if (!Targeting)
+	{
+		return false;
+	}
+
+	if (Targeting->GetSelectedTargets().IsEmpty())
+	{
+		return false;
+	}
+
+	return true;
+}
+
+
+UTargetingComponent* UGA_FocusExecution::FindTargetingComponent(const AActor* Avatar)
+{
+	return Avatar ? Avatar->FindComponentByClass<UTargetingComponent>() : nullptr;
+}
+
+bool UGA_FocusExecution::BuildTargetQueue()
+{
+	AActor* Avatar = GetAvatarActorFromActorInfo();
+	UTargetingComponent* Targeting = FindTargetingComponent(Avatar);
+	if (!Avatar || !Targeting)
+	{
+		return false;
+	}
+	
+	for (AActor* Target : Targeting->GetSelectedTargets())
+	{
+		if (IsValid(Target))
+		{
+			TargetQueue.Add(Target);
+		}
+	}
+	
+	const FVector StartLocation = Avatar->GetActorLocation();
+	TargetQueue.Sort([StartLocation](const TWeakObjectPtr<AActor>& A, const TWeakObjectPtr<AActor>& B)
+	{
+		return FVector::DistSquared(StartLocation, A->GetActorLocation()) < FVector::DistSquared(StartLocation, B->GetActorLocation());
+	});
+
+	Targeting->ClearSelection();
+	for (int32 i = 0; i < TargetQueue.Num(); ++i)
+	{
+		const AActor* Target = TargetQueue[i].Get();
+		UE_LOG(LogFocusExecution, Log, TEXT("%d. %s (%.0f)"), i + 1, *GetNameSafe(Target), FVector::Dist(StartLocation, Target->GetActorLocation()));
+	}
+	return !TargetQueue.IsEmpty();
+}
