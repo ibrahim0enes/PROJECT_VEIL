@@ -6,6 +6,7 @@
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayTagContainer.h"
 #include "PROJECT_VEILCharacter.generated.h"
 
 class UTargetingComponent;
@@ -125,6 +126,10 @@ protected:
 	UPROPERTY (EditDefaultsOnly, Category = "Abilities")
 	TArray <TSubclassOf<UGameplayAbility>> StartupAbilities;
 	
+	/** Movement and jump input are ignored while the owner has any of these tags. */
+	UPROPERTY(EditDefaultsOnly, Category = "Abilities")
+	FGameplayTagContainer MovementBlockedTags;
+	
 	virtual void PossessedBy(AController* NewController) override;
 	
 	void GrantStartupAbilities();
@@ -137,5 +142,8 @@ private:
 	void SendGameplayEventToSelf(FGameplayTag EventTag);
 	
 	bool bStartupAbilitiesGranted = false; 
+	
+	/** True if the ASC has any tag from MovementBlockedTags. */
+	bool IsMovementBlocked() const;
 };
 

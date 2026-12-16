@@ -58,6 +58,7 @@ void UGA_FocusExecution::EndAbility(const FGameplayAbilitySpecHandle Handle, con
 {
 	UE_LOG(LogFocusExecution, Display, TEXT("Execution ended, Cancelled: %s"), bWasCancelled ? TEXT("true") : TEXT("false"));
 	TargetQueue.Reset();
+	CurrentTargetIndex = INDEX_NONE;
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 

@@ -56,6 +56,8 @@ APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 	
 	TimeDilationComponent = CreateDefaultSubobject<UTimeDilationComponent>(TEXT("TimeDilationComponent"));
+	
+	MovementBlockedTags.AddTag(VeilTags::State_Executing);
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
@@ -75,8 +77,8 @@ void APROJECT_VEILCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 		EnhancedInputComponent->BindAction(FocusAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::OnFocusInput);
 	
 		// Jumping
-		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
-		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &APROJECT_VEILCharacter::DoJumpStart);
+		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this,&APROJECT_VEILCharacter::DoJumpEnd);
 
 		// Moving
 		EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &APROJECT_VEILCharacter::Move);
@@ -114,6 +116,11 @@ void APROJECT_VEILCharacter::Look(const FInputActionValue& Value)
 
 void APROJECT_VEILCharacter::DoMove(float Right, float Forward)
 {
+	if (IsMovementBlocked())
+	{
+		return;
+	}
+		
 	if (GetController() != nullptr)
 	{
 		// find out which way is forward
@@ -144,6 +151,10 @@ void APROJECT_VEILCharacter::DoLook(float Yaw, float Pitch)
 
 void APROJECT_VEILCharacter::DoJumpStart()
 {
+	if (IsMovementBlocked())
+	{
+		return;
+	}
 	// signal the character to jump
 	Jump();
 }
@@ -174,12 +185,8 @@ void APROJECT_VEILCharacter::OnFocusInput()
 		{
 			UE_LOG(LogPROJECT_VEIL, Log, TEXT("Focus activation failed"));
 		}
-		
-
-
 	}
-
-
+	
 }
 
 void APROJECT_VEILCharacter::OnFocusMarkInput()
@@ -219,6 +226,11 @@ void APROJECT_VEILCharacter::SendGameplayEventToSelf(FGameplayTag EventTag)
 	AbilitySystemComponent->HandleGameplayEvent(Payload.EventTag, &Payload);
 }
 
+bool APROJECT_VEILCharacter::IsMovementBlocked() const
+{
+	return AbilitySystemComponent && AbilitySystemComponent->HasAnyMatchingGameplayTags(MovementBlockedTags);
+}
+
 void APROJECT_VEILCharacter::GrantStartupAbilities()
 {
 	if (!AbilitySystemComponent || !HasAuthority() || bStartupAbilitiesGranted)
@@ -239,4 +251,3 @@ void APROJECT_VEILCharacter::GrantStartupAbilities()
 	}
 	bStartupAbilitiesGranted = true;
 }
-
