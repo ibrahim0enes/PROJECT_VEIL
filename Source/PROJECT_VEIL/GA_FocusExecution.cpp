@@ -4,7 +4,8 @@
 #include "GA_FocusExecution.h"
 #include "VeilGameplayTags.h"
 #include "TargetingComponent.h"
-#include "TargetingComponent.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocusExecution, Log, All);
@@ -124,4 +125,32 @@ bool UGA_FocusExecution::BuildTargetQueue()
 		UE_LOG(LogFocusExecution, Log, TEXT("%d. %s (%.0f)"), i + 1, *GetNameSafe(Target), FVector::Dist(StartLocation, Target->GetActorLocation()));
 	}
 	return !TargetQueue.IsEmpty();
+}
+
+void UGA_FocusExecution::TeleportToTarget(AActor* Target)
+{
+	ACharacter* Character = Cast<ACharacter>(GetAvatarActorFromActorInfo());
+	if (!Character || !Target)
+	{
+		return;
+	}
+	
+	if (UCharacterMovementComponent* Movement = Character->GetCharacterMovement())
+	{
+		Movement->StopMovementImmediately();
+	}
+	
+	const FVector TargetLocation = Target->GetActorLocation();
+	FVector Direction = (Character->GetActorLocation() - TargetLocation).GetSafeNormal2D();
+	if (Direction.IsNearlyZero())
+	{
+		Direction = Target->GetActorForwardVector();
+	}
+	const FVector Destination = TargetLocation + Direction * AttackDistance;
+	FRotator FacingRotation = (TargetLocation - Destination).Rotation();
+	FacingRotation.Pitch = 0.f;
+	FacingRotation.Roll = 0.f;
+	
+	Character->SetActorLocationAndRotation(Destination, FacingRotation, false, nullptr, ETeleportType::TeleportPhysics);
+	UE_LOG(LogFocusExecution, Log, TEXT("Teleport to %s"), *GetNameSafe(Target));
 }

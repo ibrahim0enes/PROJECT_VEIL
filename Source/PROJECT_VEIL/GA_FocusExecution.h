@@ -30,6 +30,14 @@ protected:
 		const FGameplayTagContainer* SourceTags = nullptr, const FGameplayTagContainer* TargetTags = nullptr, 
 		OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	
+	/** Distance in front of the target where the player lands. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution", meta = (ClampMin = "0.0", Units = "cm"))
+	float AttackDistance = 100.f;
+	
+	/** TEMP: replaced by montage in 8.5. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution", meta = (ClampMin = "0.0", Units = "s"))
+	float TempStepDelay = 0.05f;
+	
 private:
 	/** Finds the TargetingComponent on the avatar. Static so const CanActivateAbility can use it. */
 	static UTargetingComponent* FindTargetingComponent(const AActor* Avatar);
@@ -40,6 +48,16 @@ private:
 	/** Targets to execute, nearest first. Weak: ability does not own NPCs. */
 	TArray<TWeakObjectPtr<AActor>> TargetQueue;
 	
+	int32 CurrentTargetIndex = INDEX_NONE;
 	
-
+	/** Advances to the next valid target, or ends the ability if none left. */
+	void ProcessNextTarget();
+	
+	/** Places the avatar AttackDistance in front of Target, facing it. */
+	void TeleportToTarget(AActor* Target);
+	
+	/** TEMP: called when the step delay ends. Replaced by montage in 8.5. */
+	UFUNCTION()
+	void OnTempStepFinished();
+	
 };
