@@ -16,6 +16,7 @@
 #include "Abilities/GameplayAbility.h"
 #include "VeilGameplayTags.h"
 #include "TimeDilationComponent.h"
+#include "ExecutionCameraComponent.h"
 
 APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 {
@@ -56,6 +57,9 @@ APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
 	
 	TimeDilationComponent = CreateDefaultSubobject<UTimeDilationComponent>(TEXT("TimeDilationComponent"));
+	
+	ExecutionCamera = CreateDefaultSubobject<UExecutionCameraComponent>(TEXT("ExecutionCamera"));
+	ExecutionCamera->SetupAttachment(RootComponent);
 	
 	MovementBlockedTags.AddTag(VeilTags::State_Executing);
 	LookBlockedTags.AddTag(VeilTags::State_Executing);
@@ -202,6 +206,15 @@ void APROJECT_VEILCharacter::OnFocusMarkInput()
 void APROJECT_VEILCharacter::OnFocusExecuteInput()
 {
 	SendGameplayEventToSelf(VeilTags::Event_Focus_Execute);
+}
+
+void APROJECT_VEILCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	if (ExecutionCamera)
+	{
+		ExecutionCamera->SetGameplayCamera(FollowCamera);
+	}
 }
 
 void APROJECT_VEILCharacter::PossessedBy(AController* NewController)

@@ -18,6 +18,8 @@ class UAbilitySystemComponent;
 class UGameplayAbility;
 class UTimeDilationComponent;
 struct FGameplayTag;
+class UExecutionCameraComponent;
+
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -120,6 +122,10 @@ protected:
 	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UTimeDilationComponent> TimeDilationComponent;
 	
+	/** Free camera that takes over the view during Execution. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
+	TObjectPtr<UExecutionCameraComponent> ExecutionCamera;
+	
 	UPROPERTY (VisibleAnywhere, BlueprintReadOnly, Category = "Abilities")
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 	
@@ -133,6 +139,8 @@ protected:
 	/** While the ASC has any of these tags, look input is ignored. */
 	UPROPERTY(EditDefaultsOnly, Category = "Abilities")
 	FGameplayTagContainer LookBlockedTags;
+	
+	virtual void BeginPlay() override;
 	
 	virtual void PossessedBy(AController* NewController) override;
 	
