@@ -17,5 +17,8 @@ namespace VeilTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Focus_Mark);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Focus_Execute);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Focus_Hit);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Event_Camera_Arrived);
+
+
 	
 }

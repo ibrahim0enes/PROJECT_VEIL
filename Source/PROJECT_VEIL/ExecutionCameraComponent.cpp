@@ -20,6 +20,7 @@ UExecutionCameraComponent::UExecutionCameraComponent()
 	// Tick only while traveling (enabled in 9.7b)
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
+	PrimaryComponentTick.TickGroup = TG_PostUpdateWork;
 	
 	ControlTags.AddTag(VeilTags::State_Executing);
 }
