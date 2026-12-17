@@ -130,6 +130,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Abilities")
 	FGameplayTagContainer MovementBlockedTags;
 	
+	/** While the ASC has any of these tags, look input is ignored. */
+	UPROPERTY(EditDefaultsOnly, Category = "Abilities")
+	FGameplayTagContainer LookBlockedTags;
+	
 	virtual void PossessedBy(AController* NewController) override;
 	
 	void GrantStartupAbilities();
@@ -145,5 +149,10 @@ private:
 	
 	/** True if the ASC has any tag from MovementBlockedTags. */
 	bool IsMovementBlocked() const;
+	
+	bool IsLookBlocked() const;
+	
+	/** True if the ASC owns any of the given tags. Shared by movement and look blocks. */
+	bool HasAnyOwnedTag(const FGameplayTagContainer& Tags) const;
 };
 

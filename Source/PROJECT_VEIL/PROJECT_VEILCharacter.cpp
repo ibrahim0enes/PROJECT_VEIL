@@ -58,7 +58,8 @@ APROJECT_VEILCharacter::APROJECT_VEILCharacter()
 	TimeDilationComponent = CreateDefaultSubobject<UTimeDilationComponent>(TEXT("TimeDilationComponent"));
 	
 	MovementBlockedTags.AddTag(VeilTags::State_Executing);
-
+	LookBlockedTags.AddTag(VeilTags::State_Executing);
+	
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
@@ -141,6 +142,10 @@ void APROJECT_VEILCharacter::DoMove(float Right, float Forward)
 
 void APROJECT_VEILCharacter::DoLook(float Yaw, float Pitch)
 {
+	if (IsLookBlocked())
+	{
+		return;
+	}
 	if (GetController() != nullptr)
 	{
 		// add yaw and pitch input to controller
@@ -228,7 +233,17 @@ void APROJECT_VEILCharacter::SendGameplayEventToSelf(FGameplayTag EventTag)
 
 bool APROJECT_VEILCharacter::IsMovementBlocked() const
 {
-	return AbilitySystemComponent && AbilitySystemComponent->HasAnyMatchingGameplayTags(MovementBlockedTags);
+	return HasAnyOwnedTag(MovementBlockedTags);
+}
+
+bool APROJECT_VEILCharacter::IsLookBlocked() const
+{
+	return HasAnyOwnedTag(LookBlockedTags);
+}
+
+bool APROJECT_VEILCharacter::HasAnyOwnedTag(const FGameplayTagContainer& Tags) const
+{
+	return AbilitySystemComponent && AbilitySystemComponent->HasAnyMatchingGameplayTags(Tags);
 }
 
 void APROJECT_VEILCharacter::GrantStartupAbilities()
