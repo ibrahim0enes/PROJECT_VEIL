@@ -6,7 +6,7 @@
 #include "GameFramework/Character.h"
 #include "Targetable.h"
 #include "AbilitySystemInterface.h"
-#include "AbilitySystemComponent.h"
+#include "GameplayTagContainer.h"
 #include "NPCCharacter.generated.h"
 
 class UAbilitySystemComponent;
@@ -25,17 +25,31 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 	
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Abilities")
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
+	
+	/** Designer switch: exclude this NPC from targeting. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Targeting")
+	bool bIsTargetingDisabled = false;
 
 public:
 	virtual bool IsTargetable_Implementation() override;
 	
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	bool bIsNeutralized = false;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "State")
-	bool bIsTargetingDisabled = false;
+	/** True while State.Neutralized is on our ASC. Single source of truth. */
+	UFUNCTION(BlueprintPure, Category = "State")
+	bool IsNeutralized() const;
+
+private:
+	/** Subscription to State.Neutralized, removed in EndPlay. */
+	FDelegateHandle NeutralizedTagHandle;
+	
+	void OnNeutralizedTagChanged(const FGameplayTag Tag, int32 NewCount);
+	
+	/** Stops AI and movement, disables collision, enables ragdoll. */
+	void HandleNeutralized();
+	
 };
