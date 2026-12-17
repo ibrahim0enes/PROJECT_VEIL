@@ -241,9 +241,9 @@ bool APROJECT_VEILCharacter::IsLookBlocked() const
 	return HasAnyOwnedTag(LookBlockedTags);
 }
 
-bool APROJECT_VEILCharacter::HasAnyOwnedTag(const FGameplayTagContainer& Tags) const
+bool APROJECT_VEILCharacter::HasAnyOwnedTag(const FGameplayTagContainer& TagsToCheck) const
 {
-	return AbilitySystemComponent && AbilitySystemComponent->HasAnyMatchingGameplayTags(Tags);
+	return AbilitySystemComponent && AbilitySystemComponent->HasAnyMatchingGameplayTags(TagsToCheck);
 }
 
 void APROJECT_VEILCharacter::GrantStartupAbilities()

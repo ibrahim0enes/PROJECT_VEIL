@@ -153,6 +153,5 @@ private:
 	bool IsLookBlocked() const;
 	
 	/** True if the ASC owns any of the given tags. Shared by movement and look blocks. */
-	bool HasAnyOwnedTag(const FGameplayTagContainer& Tags) const;
-};
+	bool HasAnyOwnedTag(const FGameplayTagContainer& TagsToCheck) const;};
 
