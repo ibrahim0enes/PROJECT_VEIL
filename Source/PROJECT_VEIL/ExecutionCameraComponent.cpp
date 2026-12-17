@@ -126,5 +126,8 @@ void UExecutionCameraComponent::ReleaseControl()
 		Camera->Activate();	
 	}
 	Deactivate();
+
+	// Stop any travel in progress (travel arrives in 10.3)
+	SetComponentTickEnabled(false);
 	UE_LOG(LogExecutionCamera, Log, TEXT("Execution camera released control"));
 }

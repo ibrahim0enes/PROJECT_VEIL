@@ -140,8 +140,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Abilities")
 	FGameplayTagContainer LookBlockedTags;
 	
-	virtual void BeginPlay() override;
-	
+	/** Hands FollowCamera to ExecutionCamera before any component BeginPlay runs. */
+	virtual void PostInitializeComponents() override;
+
 	virtual void PossessedBy(AController* NewController) override;
 	
 	void GrantStartupAbilities();

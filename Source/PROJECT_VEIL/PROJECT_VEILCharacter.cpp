@@ -208,9 +208,11 @@ void APROJECT_VEILCharacter::OnFocusExecuteInput()
 	SendGameplayEventToSelf(VeilTags::Event_Focus_Execute);
 }
 
-void APROJECT_VEILCharacter::BeginPlay()
+void APROJECT_VEILCharacter::PostInitializeComponents()
 {
-	Super::BeginPlay();
+	Super::PostInitializeComponents();
+
+	// Before BeginPlay: ExecutionCamera's initial sync in its BeginPlay needs this reference
 	if (ExecutionCamera)
 	{
 		ExecutionCamera->SetGameplayCamera(FollowCamera);
