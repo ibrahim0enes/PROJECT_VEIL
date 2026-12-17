@@ -4,7 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
+#include "GameFramework/Actor.h"
 #include "Targetable.generated.h"
+
+
+class AActor;
+
 
 // This class does not need to be modified.
 UINTERFACE(MinimalAPI, Blueprintable)
@@ -24,6 +29,9 @@ class PROJECT_VEIL_API ITargetable
 public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category = Targetable)
 	bool IsTargetable();
+	
+	/** Single source of truth for targetability checks: valid, implements ITargetable, and IsTargetable() returns true. */
+	static bool IsActorTargetable(AActor* Actor);
 	
 	virtual bool IsTargetable_Implementation();
 };

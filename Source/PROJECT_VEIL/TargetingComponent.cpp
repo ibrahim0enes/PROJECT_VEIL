@@ -299,7 +299,7 @@ void UTargetingComponent::DrawSelectionDebug() const
 
 bool UTargetingComponent::IsValidTarget(AActor* Actor) const
 {
-	return IsValid(Actor) && Actor->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Actor);
+	return ITargetable::IsActorTargetable(Actor);
 }
 
 bool UTargetingComponent::IsWithinRange(const AActor* Target) const

@@ -159,8 +159,7 @@ void UGA_FocusExecution::ProcessNextTarget()
 			return ;
 		}
 		Target = TargetQueue[CurrentTargetIndex].Get();
-		if (IsValid(Target) && Target->Implements<UTargetable>() && ITargetable::Execute_IsTargetable(Target))
-		{
+		if (ITargetable::IsActorTargetable(Target))		{
 			break;
 		}
 		UE_LOG(LogFocusExecution, Log, TEXT("Skipping invalid target"));
