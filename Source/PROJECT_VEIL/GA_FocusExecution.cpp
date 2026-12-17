@@ -8,6 +8,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Targetable.h"
+#include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
+
 
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocusExecution, Log, All);
@@ -48,17 +50,18 @@ void UGA_FocusExecution::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 	}
 	
 	UE_LOG(LogFocusExecution, Log, TEXT("Execution activated, %d targets"), TargetQueue.Num());
-	
+	StartListeningForHits();
 	CurrentTargetIndex = INDEX_NONE;
 	ProcessNextTarget();
 }
 
 void UGA_FocusExecution::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
-	const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
+                                    const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
 	UE_LOG(LogFocusExecution, Display, TEXT("Execution ended, Cancelled: %s"), bWasCancelled ? TEXT("true") : TEXT("false"));
 	TargetQueue.Reset();
 	CurrentTargetIndex = INDEX_NONE;
+	CurrentTarget.Reset();
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
@@ -153,6 +156,7 @@ void UGA_FocusExecution::ProcessNextTarget()
 		}
 		UE_LOG(LogFocusExecution, Log, TEXT("Skipping invalid target"));
 	}
+	CurrentTarget = Target;
 	TeleportToTarget(Target);
 	
 	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, AttackPlayRate);
@@ -190,8 +194,21 @@ void UGA_FocusExecution::TeleportToTarget(AActor* Target)
 	UE_LOG(LogFocusExecution, Log, TEXT("Teleport to %s"), *GetNameSafe(Target));
 }
 
+void UGA_FocusExecution::StartListeningForHits()
+{
+	UAbilityTask_WaitGameplayEvent* HitTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, VeilTags::Event_Focus_Hit, nullptr, false, true);
+	HitTask->EventReceived.AddDynamic(this, &UGA_FocusExecution::OnHitEventReceived);
+	HitTask->ReadyForActivation();
+}
+
 void UGA_FocusExecution::OnAttackBlendOut()
 {
+	if (CurrentTarget.IsValid())
+	{
+		UE_LOG(LogFocusExecution, Warning, TEXT("Attack ended without hit event on %s. Check AnimNotify in montage."), *GetNameSafe(CurrentTarget.Get()));
+	}
+	CurrentTarget.Reset();
+	
 	UE_LOG(LogFocusExecution, Log, TEXT("Attack finished"));
 	ProcessNextTarget();
 }
@@ -200,4 +217,18 @@ void UGA_FocusExecution::OnAttackInterrupted()
 {
 	UE_LOG(LogFocusExecution, Warning, TEXT("Attack interrupted, aborting sequence"));
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, true);
+}
+
+void UGA_FocusExecution::OnHitEventReceived(FGameplayEventData Payload)
+{
+	AActor* Target = CurrentTarget.Get();
+	if (!Target)
+	{
+		UE_LOG(LogFocusExecution, Verbose, TEXT("Hit ignored (no current target)"));
+		return;
+	}
+	UE_LOG(LogFocusExecution, Log, TEXT("Hit: %s"), *GetNameSafe(Target));
+	CurrentTarget.Reset();
+	// 9.4: apply GE_Neutralize to Target here
+	
 }

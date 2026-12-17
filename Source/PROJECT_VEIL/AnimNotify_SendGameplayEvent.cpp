@@ -37,7 +37,7 @@ void UAnimNotify_SendGameplayEvent::Notify(USkeletalMeshComponent* MeshComp, UAn
 	Payload.Instigator = Owner;
 	ASC->HandleGameplayEvent(EventTag, &Payload);
 	
-	UE_LOG(LogAnimNotifyGAS, Log, TEXT("Sent %s to %s"), *EventTag.ToString(), *GetNameSafe(Owner));
+	UE_LOG(LogAnimNotifyGAS, Verbose, TEXT("Sent %s to %s"), *EventTag.ToString(), *GetNameSafe(Owner));
 }
 
 FString UAnimNotify_SendGameplayEvent::GetNotifyName_Implementation() const

@@ -55,11 +55,17 @@ private:
 	
 	int32 CurrentTargetIndex = INDEX_NONE;
 	
+	/** Target being attacked right now. Cleared when hit (consumed), so one hit per target. */
+	TWeakObjectPtr<AActor> CurrentTarget;
+	
 	/** Advances to the next valid target, or ends the ability if none left. */
 	void ProcessNextTarget();
 	
 	/** Places the avatar AttackDistance in front of Target, facing it. */
 	void TeleportToTarget(AActor* Target);
+	
+	/** Starts a single hit listener for the whole sequence. */
+	void StartListeningForHits();
 	
 	/** Attack is finishing normally: move to the next target. */
 	UFUNCTION()
@@ -68,5 +74,9 @@ private:
 	/** Attack was interrupted or the ability was cancelled: end the sequence. */
 	UFUNCTION()
 	void OnAttackInterrupted();
+	
+	/** Impact frame of the attack: the current target is hit. */
+	UFUNCTION()
+	void OnHitEventReceived(FGameplayEventData Payload);
 	
 };
