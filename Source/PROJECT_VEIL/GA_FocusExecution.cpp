@@ -1,6 +1,5 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "GA_FocusExecution.h"
 #include "VeilGameplayTags.h"
 #include "TargetingComponent.h"
@@ -12,7 +11,6 @@
 #include "AbilitySystemGlobals.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
-#include "GameFramework/Controller.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocusExecution, Log, All);
 
@@ -198,22 +196,7 @@ void UGA_FocusExecution::TeleportToTarget(AActor* Target)
 	FacingRotation.Roll = 0.f;
 	
 	Character->SetActorLocationAndRotation(Destination, FacingRotation, false, nullptr, ETeleportType::TeleportPhysics);
-	ApplyExecutionCamera(Character, FacingRotation.Yaw);
 	UE_LOG(LogFocusExecution, Log, TEXT("Teleport to %s"), *GetNameSafe(Target));
-}
-
-void UGA_FocusExecution::ApplyExecutionCamera(ACharacter* Character, float FacingYaw)
-{
-	AController* Controller = Character ? Character->GetController() : nullptr;
-	if (!Controller)
-	{
-		return;
-	}
-	
-	const FRotator ShotRotation(ExecutionCameraPitch, FacingYaw + ExecutionCameraYawOffset, 0.f);
-	Controller->SetControlRotation(ShotRotation);
-	
-	UE_LOG(LogFocusExecution, Verbose, TEXT("Camera cut: yaw %.0f pitch %.0f"), ShotRotation.Yaw, ShotRotation.Pitch);
 }
 
 void UGA_FocusExecution::StartListeningForHits()

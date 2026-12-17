@@ -9,8 +9,6 @@
 class UTargetingComponent;
 class UAnimMontage;
 class UGameplayEffect;
-class ACharacter;
-
 
 /**
  * 
@@ -49,14 +47,6 @@ protected:
 	/** Effect applied to each target on hit. Assigned in the BP child (GE_Neutralize). */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution")
 	TSubclassOf<UGameplayEffect> NeutralizeEffect;
-	
-	/** Camera yaw offset from the facing direction on each cut. Positive = camera to the right. */
-	UPROPERTY(EditDefaultsOnly, Category = "Execution|Camera", meta = (ClampMin = "-180.0", ClampMax = "180.0", Units = "Degrees"))
-	float ExecutionCameraYawOffset = 35.f;
-	
-	/** Camera pitch on each cut. Negative = looking down. */
-	UPROPERTY(EditDefaultsOnly, Category = "Execution|Camera", meta = (ClampMin = "-89.0", ClampMax = "89.0", Units = "Degrees"))
-	float ExecutionCameraPitch = -15.f;
 
 private:
 	/** Finds the TargetingComponent on the avatar. Static so const CanActivateAbility can use it. */
@@ -78,9 +68,6 @@ private:
 	
 	/** Places the avatar AttackDistance in front of Target, facing it. */
 	void TeleportToTarget(AActor* Target);
-	
-	/** Hard cut: sets control rotation instantly. Day 10 presets go here. */
-	void ApplyExecutionCamera(ACharacter* Character, float FacingYaw);
 	
 	/** Starts a single hit listener for the whole sequence. */
 	void StartListeningForHits();
