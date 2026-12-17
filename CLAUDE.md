@@ -62,9 +62,9 @@ Ek kurallar:
 ### Git
 - Her adımdan önce `git status`.
 - **Claude ASLA commit atmaz** (commit, amend, merge, revert, cherry-pick dahil). Adım bitince sadece conventional commit mesajı önerir; commit'i kullanıcı atar.
-- Commit'lenebilir her noktada (alt adım dahil: derlenir ve kendi başına anlamlı) Claude hazır `git add` + `git commit` komutunu verir. Derlenmeyen ara durumda commit önermez, nedenini söyler.
+- Commit'lenebilir her noktada (alt adım dahil: derlenir ve kendi başına anlamlı) Claude commit'e girecek dosyaları ve **IDE commit kutusuna yapıştırılacak düz metni** verir (ilk satır başlık, boş satır, `- ` maddeli gövde). `git commit -m` komutu VERMEZ: kullanıcı IDE kutusunu kullanıyor, `-m` metni başlığa karışıyor. Derlenmeyen ara durumda commit önermez, nedenini söyler.
 - Claude ana proje klasöründe (`E:\UnrealEngine\Projeler\PROJECT_VEIL`) çalışır, worktree'de değil.
-- Başlık ve gövde iki ayrı `-m` argümanı olarak verilir (`git commit -m "başlık" -m "gövde"`), tek string'e gömülmez.
+- Commit mesajı formatı: başlık satırı, boş satır, gövde. Tek satıra gömülmez.
 
 ### Dokümantasyon
 - **Plan: `docs/PLAN.md`, durum: `docs/STATUS.md`. Tek doğruluk kaynağı bunlardır.** Adım ayrıntıları `docs/plan/` altında. Tek sayfalık özet: `docs/YOL-HARITASI.md` (adım durumu değişince "ŞU AN BURADAYIZ" bölümü de güncellenir).

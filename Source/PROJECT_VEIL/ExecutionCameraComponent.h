@@ -36,6 +36,30 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera")
 	FGameplayTagContainer ControlTags;
 	
+	/** Camera yaw offset from the attacker's facing direction. Positive = camera to the right. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (ClampMin = "-180.0", ClampMax = "180.0", Units = "Degrees"))
+	float ShotYawOffset = 35.0f;
+	
+	/** Camera pitch. Negative = looking down. Kept off +-90 to avoid gimbal lock. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (ClampMin = "-89.0", ClampMax = "89.0", Units = "Degrees"))
+	float ShotPitch = -15.0f;
+
+	/** Distance from the focus point to the camera. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (ClampMin = "0.0", Units = "cm"))
+	float ShotDistance = 350.0f;
+	
+	/** Focus point height above the midpoint of attacker and target. Negative = lower. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (Units = "cm"))
+	float FocusHeight = 50.0f;
+	
+	/** Travel time in real seconds (ignores time dilation). 0 = hard cut. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Travel", meta = (ClampMin = "0.0", Units = "s"))
+	float TravelDuration = 0.35f;
+	
+	/** Ease in/out strength. 1 = linear, higher = softer start and stop. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Travel", meta = (ClampMin = "1.0"))
+	float EaseExponent = 2.0f;
+	
 private:
 	TWeakObjectPtr<UCameraComponent> GameplayCamera;
 	
@@ -43,6 +67,20 @@ private:
 	
 	/** One subscription per control tag, removed in EndPlay. */
 	TMap<FGameplayTag, FDelegateHandle> ControlTagHandles;
+	
+	/** Travel state: runtime only, not saved or shown in the editor. */
+	FVector TravelStartLocation = FVector::ZeroVector;
+	FVector TravelEndLocation = FVector::ZeroVector;
+	
+	/** Quaternions so Slerp takes the shortest path (no 179 to -179 spin). */
+	FQuat TravelStartRotation = FQuat::Identity;
+	FQuat TravelEndRotation = FQuat::Identity;
+	
+	/** Duration of the travel in progress. Separate from TravelDuration so a call can pass its own. */
+	float ActiveTravelDuration = 0.f;
+	
+	/** Real seconds elapsed since the travel started. */
+	float TravelElapsed = 0.f;
 	
 	void OnControlTagChanged(const FGameplayTag Tag, int32 NewCount);
 	
