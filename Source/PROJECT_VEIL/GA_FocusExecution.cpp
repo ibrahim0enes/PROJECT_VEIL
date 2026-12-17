@@ -9,6 +9,9 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Targetable.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
+#include "AbilitySystemGlobals.h"
+#include "AbilitySystemComponent.h"
+#include "GameplayEffect.h"
 
 
 
@@ -77,6 +80,12 @@ bool UGA_FocusExecution::CanActivateAbility(const FGameplayAbilitySpecHandle Han
 	if (!AttackMontage)
 	{
 		UE_LOG(LogFocusExecution, Warning, TEXT("AttackMontage not set"));
+		return false;
+	}
+	
+	if (!NeutralizeEffect)
+	{
+		UE_LOG(LogFocusExecution, Warning, TEXT("NeutralizeEffect not set"));
 		return false;
 	}
 	
@@ -201,6 +210,35 @@ void UGA_FocusExecution::StartListeningForHits()
 	HitTask->ReadyForActivation();
 }
 
+void UGA_FocusExecution::ApplyNeutralizeEffect(AActor* Target)
+{
+	UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Target);
+	if (!TargetASC)
+	{
+		UE_LOG(LogFocusExecution, Warning, TEXT("%s has no ASC"), *GetNameSafe(Target));
+		return;
+	}
+	
+	UAbilitySystemComponent* SourceASC = GetAbilitySystemComponentFromActorInfo();
+	const FGameplayEffectSpecHandle SpecHandle = MakeOutgoingGameplayEffectSpec(NeutralizeEffect, GetAbilityLevel());
+	if (!SourceASC || !SpecHandle.IsValid())
+	{
+		UE_LOG(LogFocusExecution, Warning, TEXT("Could not create Neutralize spec"));
+		return;
+	}
+	
+	const FActiveGameplayEffectHandle ActiveHandle = SourceASC->ApplyGameplayEffectSpecToTarget(*SpecHandle.Data.Get(), TargetASC);
+	if (ActiveHandle.WasSuccessfullyApplied())
+	{
+		UE_LOG(LogFocusExecution, Log, TEXT("Neutralize applied to %s"), *GetNameSafe(Target));
+	}
+	else
+	{
+		UE_LOG(LogFocusExecution, Warning, TEXT("Neutralize failed on %s"), *GetNameSafe(Target));
+	}
+	
+}
+
 void UGA_FocusExecution::OnAttackBlendOut()
 {
 	if (CurrentTarget.IsValid())
@@ -229,6 +267,5 @@ void UGA_FocusExecution::OnHitEventReceived(FGameplayEventData Payload)
 	}
 	UE_LOG(LogFocusExecution, Log, TEXT("Hit: %s"), *GetNameSafe(Target));
 	CurrentTarget.Reset();
-	// 9.4: apply GE_Neutralize to Target here
-	
+	ApplyNeutralizeEffect(Target);	
 }

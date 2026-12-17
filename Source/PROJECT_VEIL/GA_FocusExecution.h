@@ -8,6 +8,7 @@
 
 class UTargetingComponent;
 class UAnimMontage;
+class UGameplayEffect;
 
 /**
  * 
@@ -42,6 +43,10 @@ protected:
 	/** Playback speed of AttackMontage. Higher = faster sequence. */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution", meta = (ClampMin = "0.1"))
 	float AttackPlayRate = 1.f;
+	
+	/** Effect applied to each target on hit. Assigned in the BP child (GE_Neutralize). */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution")
+	TSubclassOf<UGameplayEffect> NeutralizeEffect;
 
 private:
 	/** Finds the TargetingComponent on the avatar. Static so const CanActivateAbility can use it. */
@@ -66,6 +71,9 @@ private:
 	
 	/** Starts a single hit listener for the whole sequence. */
 	void StartListeningForHits();
+	
+	/** Applies NeutralizeEffect from our ASC to the target's ASC. */
+	void ApplyNeutralizeEffect(AActor* Target);
 	
 	/** Attack is finishing normally: move to the next target. */
 	UFUNCTION()
