@@ -14,6 +14,12 @@ Content/ThirdParty/
 /Content/OneHandSwordV1/
 /Content/Animations/AS_OneHandedSwordAnimV1_*.uasset
 
+# ===== Yerel çalışma notları (repoda tutulmaz) =====
+/docs/
+/CLAUDE.md
+/AGENTS.md
+/.claude/
+
 # ===== IDE dosyaları (Rider / Visual Studio) =====
 .idea/
 .vs/
