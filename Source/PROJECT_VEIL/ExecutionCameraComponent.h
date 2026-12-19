@@ -64,6 +64,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Travel", meta = (ClampMin = "1.0"))
 	float EaseExponent = 2.0f;
 	
+	/** Real seconds the camera holds still after arriving, before it announces arrival. Gives the viewer time to read the shot. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Travel", meta = (ClampMin = "0.0", Units = "s"))
+	float ArrivalHold = 0.15f;
+	
 private:
 	TWeakObjectPtr<UCameraComponent> GameplayCamera;
 	

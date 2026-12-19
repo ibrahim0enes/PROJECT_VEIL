@@ -69,9 +69,19 @@ void UExecutionCameraComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 	const FQuat NewRotation = FQuat::Slerp(TravelStartRotation, TravelEndRotation, Eased);
 	SetWorldLocationAndRotation(NewLocation, NewRotation);
 	
-	if (Alpha >= 1.f)
+	// Arrived and held still for ArrivalHold: the shot is ready
+	if (TravelElapsed >= ActiveTravelDuration + ArrivalHold)
 	{
+		// First stop ticking, then announce: the listener may start a new travel in the same call
 		SetComponentTickEnabled(false);
+		
+		if (UAbilitySystemComponent* ASC = CachedASC.Get())
+		{
+			FGameplayEventData Payload;
+			Payload.EventTag = VeilTags::Event_Camera_Arrived;
+			Payload.Instigator = GetOwner();
+			ASC->HandleGameplayEvent(Payload.EventTag, &Payload);
+		}
 	}
 }
 

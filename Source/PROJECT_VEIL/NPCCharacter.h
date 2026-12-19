@@ -10,6 +10,7 @@
 #include "NPCCharacter.generated.h"
 
 class UAbilitySystemComponent;
+class UAnimMontage;
 
 
 UCLASS()
@@ -34,6 +35,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Targeting")
 	bool bIsTargetingDisabled = false;
 
+	/** One-shot reaction. Leave empty to go straight to ragdoll. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Neutralization")
+	TObjectPtr<UAnimMontage> HitReactionMontage;
+
 public:
 	virtual bool IsTargetable_Implementation() override;
 	
@@ -49,7 +54,9 @@ private:
 	
 	void OnNeutralizedTagChanged(const FGameplayTag Tag, int32 NewCount);
 	
-	/** Stops AI and movement, disables collision, enables ragdoll. */
+	/** Disable gameplay immediately, then hand the final reaction pose to physics. */
 	void HandleNeutralized();
+	void OnHitReactionBlendingOut(UAnimMontage* Montage, bool bInterrupted);
+	void StartRagdoll();
 	
 };

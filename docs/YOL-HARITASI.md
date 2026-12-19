@@ -2,7 +2,7 @@
 
 Tek sayfada bütün plan ve şu anki konum. Ayrıntılı adım tarifleri `docs/plan/` altında, günlük checklist [STATUS.md](STATUS.md)'de.
 
-Son güncelleme: 19 Aralık. Kod: `3dfd299` (main = origin/main, çalışma alanı temiz).
+19 Aralık. Son commit `8321093`. 10.4 ile 10.4.3 için yerel değişiklikler var.
 
 ---
 
@@ -11,24 +11,40 @@ Son güncelleme: 19 Aralık. Kod: `3dfd299` (main = origin/main, çalışma alan
 ```
 Gün 1-8  ████████████  ☑ bitti
 Gün 9    ████████████  ☑ bitti (sıfırlanmadı, ADR-020)
-Gün 10   █████░░░░░░░  ◐ 10.1 ☑ · 10.2 ☑ · 10.3 ◐ ◀── BURADASIN · 10.4-10.7 ☐
+Gün 10   █████░░░░░░░  ◐ 10.1 ☑ · 10.2 ☑ · 10.3 ☑ · 10.4 ile 10.4.3 ◐ · 10.5-10.7 ☐
 Gün 11   ✗ kesildi (ADR-021)
 Gün 12   ✗ kesildi (ADR-021)
 Gün 13   ░░░░░░░░░░░░  ☐
 21-24 Ara ░░░░░░░░░░░  ☐
 ```
 
-**10.3 Travel motoru ve GA bağlantısı (rehber modu: kodu kullanıcı yazar)**
-- ☑ A0: eski hard cut silindi (`9057130`)
-- ☑ A ve B: kamera ayarları + travel durumu header'da (`ffd31d5`)
-- ☑ C ve D: `StartTravel` + `TickComponent` (`3dfd299`)
-- ☑ E: `FrameShot` (`3dfd299`)
-- ☐ **G: GA kamerayı bulur, teleporttan sonra `FrameShot` çağırır** ◀── SIRADAKİ
-- ☐ H: build + kabul testleri
+**10.3 ☑** Travel motoru ve GA bağlantısı (`9057130`, `ffd31d5`, `3dfd299`, `8321093`)
+
+**10.4 Kamera varınca saldırı (rehber modu)**
+- ☑ B: kamera varınca önce tick kapat, sonra `Event.Camera.Arrived` gönder
+- ☑ C: montage kodu `PlayAttack()` içine taşındı
+- ☑ D ile G: GA dinleyici + `bAwaitingCamera` bileti
+- ☑ Ek: `ArrivalHold` (0.15 sn gerçek zaman): kamera vardıktan sonra kısa bekler, sonra haber verir (okunabilirlik)
+- ☑ Üç hedefte kamera varışı saldırıdan önce doğrulandı.
+- ☑ Win64 Development Editor build geçti.
+- ☐ Kalan kabul testleri (süre 0, kamerasız akış).
+
+**10.4.1 Kılıç ve saldırı animasyonu**
+- ☑ Quinn için `Attack4_IP` retarget edildi. `SM_Sword_08` sağ elde. `AM_FocusSwordAttack` 150 cm ve 1.0 hızla üç hedefli PIE testini geçti.
+- ☐ **Şimdi** Q, sol tık ve E ile hareketli hedefte teması ve bitişi kontrol et. [Uygulama ve geri dönüş](plan/gun-10-execution-kamerasi.md#1041-kılıç-ve-saldırı-animasyonu)
+
+**10.4.2 [NPC hasar animasyonu ve ragdoll](plan/gun-10-execution-kamerasi.md#1042-npc-hit-reaction)**
+- ☑ NPC vuruşta seçime kapanır. Hasar animasyonunun blend out aşamasında ragdoll başlar.
+- ☐ Manuel kabul için tek hedef ve üç hedefte kısa tepkiyi gözle.
+- Fab assetleri Git dışında. Üç Blueprint'i paylaşmadan önce [D9](STATUS.md#debt) kontrol edilmeli.
+
+**10.4.3 [Havada Focus](plan/gun-10-execution-kamerasi.md#1043-havada-focus)**
+- ☑ `Content/ThirdPerson/Lvl_FocusTest` içinde 8 m atlayış, 5 sabit hedef, 2 devriye ve dönüş rampası test edildi.
+- ☐ W + Space ile atla, W'yi bırak, Q ile Focus aç, sol tıkla hedefleri seç ve havadayken E'ye bas.
 
 **Takvim (ADR-021):** 19 Ara 10.3 + 10.4 · 20 Ara 10.5-10.7 · 21 Ara Gün 13 + freeze · 22 README · 23 prova. Gün 11 ve 12 kesildi.
 
-**Commit bekleyen:** yok.
+Commit durumunu [STATUS.md](STATUS.md) üzerinden takip et.
 
 ---
 
@@ -109,7 +125,7 @@ Ayrıntı: [plan/gun-09-etkisizlestirme.md](plan/gun-09-etkisizlestirme.md)
 | 9.6 | Ortak hedeflenebilirlik | `ITargetable::IsActorTargetable` tek kural; Targeting ve GA bunu kullanıyor | ☑ | 6a9f6ce |
 | | Gün 9 defter notu | `docs/notes/gun-09.md` | ☐ | |
 
-### Gün 10: Execution kamerası ve MVP ◐ ◀── BURADASIN (10.3)
+### Gün 10: Execution kamerası ve MVP ◐ ◀── BURADASIN (10.4)
 **Gün sonu hedefi:** Lead'in tarif ettiği akışın tamamı sinematik kamerayla çalışır.
 **Kamera ilkesi:** kamera karakterden bağımsız bir "kameraman". Karakter ışınlanır, kamera ilerleyerek yeni açıya gider. **Önce kadraj, sonra aksiyon.**
 Ayrıntı: [plan/gun-10-execution-kamerasi.md](plan/gun-10-execution-kamerasi.md)
@@ -118,8 +134,11 @@ Ayrıntı: [plan/gun-10-execution-kamerasi.md](plan/gun-10-execution-kamerasi.md
 |---|---|---|---|
 | 10.1 | Bakış kilidi | `LookBlockedTags` (State.Executing), ortak `HasAnyOwnedTag`, DoLook başında kontrol | ☑ (65465fd, 1896c15) |
 | 10.2 | Execution kamerası iskeleti | `UExecutionCameraComponent`: absolute transform, State.Executing gelince FollowCamera'dan görünmez devir (transform + FOV kopyala, önce kendini aç), kalkınca geri bırak | ☑ (dad0d85, 546692d + commit bekleyen) |
-| 10.3 | Travel motoru + GA bağlantısı | **A0: eski hard cut kalıntısını sil.** `StartTravel` (süre 0 → anında, false), `TickComponent` (gerçek zaman, InterpEaseInOut, Lerp + FQuat Slerp), `FrameShot(Subject, Target)`. GA teleporttan sonra FrameShot çağırır. Ayarlar: YawOffset 35, Pitch -15, Distance 350, FocusHeight 50, Duration 0.35, Ease 2 | ☐ |
-| 10.4 | Kamera varınca saldırı | Kamera varınca önce tick kapat, sonra `Event.Camera.Arrived`. GA `bAwaitingCamera` biletiyle bekler; montage `PlayAttack()`'e taşınır; FrameShot false ise beklemez. (Tag zaten tanımlı) | ☐ |
+| 10.3 | Travel motoru + GA bağlantısı | **A0: eski hard cut kalıntısını sil.** `StartTravel` (süre 0 → anında, false), `TickComponent` (gerçek zaman, InterpEaseInOut, Lerp + FQuat Slerp), `FrameShot(Subject, Target)`. GA teleporttan sonra FrameShot çağırır. Ayarlar: YawOffset 35, Pitch -15, Distance 350, FocusHeight 50, Duration 0.35, Ease 2 | ☑ |
+| 10.4 | Kamera varınca saldırı | GA, süreli geçişte `Event.Camera.Arrived` ile `PlayAttack()` çağırır. | ◐ |
+| 10.4.1 | Kılıç ve saldırı animasyonu | `Attack4_IP` + `SM_Sword_08` | ◐ |
+| 10.4.2 | NPC hasar tepkisi | `Attack4_React_IP` → `AM_NPC_HitReaction` → ragdoll | ◐ |
+| 10.4.3 | Havada Focus | `Lvl_FocusTest` içinde havada seçip Execution başlat | ◐ |
 | 10.5 | Aday açılar | `FExecutionShot` listesi (5 aday). Sığma: ECC_Camera sphere sweep (oran ≥ 0.6). Görüş: object trace ile iki karakter de görünür mü. İlk geçen kazanır, yoksa en yüksek puan | ☐ |
 | 10.6 | Dönüş + hard cut yedeği | Executing kalkınca canlı FollowCamera'ya 0.4 sn travel, control rotation kamera yaw'ına eşitlenir. Yol engelliyse süre 0 (hard cut). Dönüşte tekrar E gelirse dönüş iptal | ☐ |
 | 10.7 | MVP testi ve video | 13 satırlık uçtan uca test, 30 ile 60 sn kayıt, tag `v0.1-mvp` | ☐ |

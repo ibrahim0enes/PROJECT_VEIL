@@ -4,10 +4,13 @@
 #include "VeilGameplayTags.h"
 #include "AbilitySystemComponent.h"
 #include "AIController.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "BrainComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogNPC, Log, All);
 
@@ -38,6 +41,18 @@ void ANPCCharacter::BeginPlay()
 
 void ANPCCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (HitReactionMontage && GetMesh())
+	{
+		if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+		{
+			FOnMontageBlendingOutStarted* Delegate = AnimInstance->Montage_GetBlendingOutDelegate(HitReactionMontage);
+			if (Delegate && Delegate->IsBoundToObject(this))
+			{
+				Delegate->Unbind();
+			}
+		}
+	}
+
 	if (AbilitySystemComponent)
 	{
 		AbilitySystemComponent->UnregisterGameplayTagEvent(NeutralizedTagHandle, VeilTags::State_Neutralized, EGameplayTagEventType::NewOrRemoved);
@@ -99,11 +114,40 @@ void ANPCCharacter::HandleNeutralized()
 		Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
 	
-	// 4. Ragdoll
+	// 4. Keep the reaction readable during Focus without speeding up the ragdoll.
+	USkeletalMeshComponent* MeshComp = GetMesh();
+	UAnimInstance* AnimInstance = MeshComp ? MeshComp->GetAnimInstance() : nullptr;
+	if (HitReactionMontage && AnimInstance)
+	{
+		const float GlobalDilation = UGameplayStatics::GetGlobalTimeDilation(this);
+		const float ReactionRate = 1.f / FMath::Max(GlobalDilation, KINDA_SMALL_NUMBER);
+		if (AnimInstance->Montage_Play(HitReactionMontage, ReactionRate) > 0.f)
+		{
+			FOnMontageBlendingOutStarted OnBlendOut;
+			OnBlendOut.BindUObject(this, &ANPCCharacter::OnHitReactionBlendingOut);
+			AnimInstance->Montage_SetBlendingOutDelegate(OnBlendOut, HitReactionMontage);
+			UE_LOG(LogNPC, Verbose, TEXT("%s playing hit reaction %s"), *GetName(), *GetNameSafe(HitReactionMontage));
+			return;
+		}
+		UE_LOG(LogNPC, Warning, TEXT("%s could not play hit reaction"), *GetName());
+	}
+
+	StartRagdoll();
+}
+
+void ANPCCharacter::OnHitReactionBlendingOut(UAnimMontage* Montage, bool bInterrupted)
+{
+	// Take over before the pose blends back to idle, including on interruption.
+	UE_LOG(LogNPC, Verbose, TEXT("%s hit reaction blending out (interrupted: %d)"), *GetName(), bInterrupted);
+	StartRagdoll();
+}
+
+void ANPCCharacter::StartRagdoll()
+{
 	if (USkeletalMeshComponent* MeshComp = GetMesh())
 	{
 		MeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
 		MeshComp->SetSimulatePhysics(true);
+		UE_LOG(LogNPC, Verbose, TEXT("%s ragdoll started"), *GetName());
 	}
-	
 }

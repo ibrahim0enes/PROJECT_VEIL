@@ -8,6 +8,12 @@ DerivedDataCache/
 Plugins/**/Binaries/
 Plugins/**/Intermediate/
 
+# ===== Ücretli Fab assetleri (lisans yeniden dağıtıma izin vermez, ADR-022) =====
+Content/ThirdParty/
+/Content/MedievalSword/
+/Content/OneHandSwordV1/
+/Content/Animations/AS_OneHandedSwordAnimV1_*.uasset
+
 # ===== IDE dosyaları (Rider / Visual Studio) =====
 .idea/
 .vs/

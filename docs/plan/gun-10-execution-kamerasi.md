@@ -3,7 +3,7 @@
 **Gün sonu hedefi:** Lead'in tarif ettiği akışın tamamı sinematik kamerayla çalışır.
 **Kamera ilkesi:** Kamera karakterden bağımsız bir "kameraman". Karakter ışınlanır, kamera ilerleyerek yeni açıya gider. Kamera yerine oturmadan saldırı başlamaz: **önce kadraj, sonra aksiyon**.
 **Ön koşul:** Gün 9 tamam.
-**Durum:** 10.1 ☑, 10.2 ☑, kalanlar ☐. Sıradaki: 10.3.
+**Durum:** 10.1 ile 10.3 ☑, 10.4 ile 10.4.3 ◐, 10.5 ile 10.7 ☐. Sırada manuel kabul var.
 **Kapanış:** defter notu `docs/notes/gun-10.md`, commit + tag `v0.1-mvp`, STATUS güncel.
 
 ---
@@ -121,7 +121,7 @@
 ---
 
 ### 10.3 Travel motoru ve GA bağlantısı
-- **Durum:** ☐ yapılmadı
+- **Durum:** ☑ yapıldı (19 Ara, `8321093`)
 - **Amaç:** Kamera her hedefte yeni açıya yumuşak ve gerçek zamanlı olarak ilerler.
 - **Önce fikir:** Kameraman koşmaz, kızakla kayar: yavaş başlar, hızlanır, yavaşlayarak durur. Ve ağır çekim sahnesinde bile kendi normal hızında kayar.
 - **Ön koşul:** 10.2.
@@ -185,7 +185,7 @@
 ---
 
 ### 10.4 Kamera varınca saldırı
-- **Durum:** ☐ yapılmadı
+- **Durum:** ◐ Üç hedefte normal akış geçti. Süre 0 ve kamerasız akış ayrıca test edilecek.
 - **Amaç:** Saldırı ancak kamera yerine oturduktan sonra başlar.
 - **Önce fikir:** Yönetmen "kayıt!" demeden oyuncu oynamaz. Kamera "hazırım" der, sonra aksiyon.
 - **Ön koşul:** 10.3.
@@ -239,6 +239,184 @@
 </details>
 
 - **Görüşme cümlesi:** "Önce kadraj, sonra aksiyon: kamera vardığında bir gameplay event gönderiyor ve saldırı ancak o zaman başlıyor."
+
+---
+
+### 10.4.1 Kılıç ve saldırı animasyonu
+- **Durum:** ◐ 19 Aralık'ta kaydedildi. Üç hedefli PIE geçti, manuel kabul bekliyor.
+- **Amaç:** Kamera yerleşince Quinn tek kılıç darbesi vurur. Hedef vuruş karesinde ragdoll'a geçer.
+- **Önce fikir:** Kılıç sahnedeki aksesuardır. Vuruş işaretini montage verir.
+- **Ön koşul:** 9.1 ile 9.6 ve 10.4 normal akışı. Yerel Fab paketleri kurulu olmalı.
+
+**Kararlar**
+
+| Karar | Öneri | Neden |
+|---|---|---|
+| Klip | `Attack4_IP`, 0,93 sn, in-place | Kısa saldırı teleport noktasını korur. |
+| Silah | `SM_Sword_08`, mevcut `HandGrip_R` | Kılıç sağ eli izler. Skeleton üzerinde değişiklik gerekmez. |
+| Mesafe | 150 cm, hız 1.0 | 165 cm'de uzaklaşan bir NPC ile kılıç arasında boşluk görüldü. |
+
+**Uygulama ve editör işleri**
+
+A. Content Browser > Retarget Animations ile `SKM_Quinn_Sword` üzerinden `SKM_Quinn_Simple` hedefine aktar. Çıktı `/Game/Animations/AS_OneHandedSwordAnimV1_Attack4_IP`, Skeleton `SK_Mannequin`, Enable Root Motion kapalı.
+
+B. `/Game/ThirdParty/AM_FocusSwordAttack` içinde `DefaultSlot` kullan. Notifies > Send Gameplay Event için Event Tag = `Event.Focus.Hit`, Montage Tick Type = `Branching Point`. Tek notify, 30 fps'de 10. kare (0,333 sn).
+
+C. `BP_ThirdPersonCharacter` > Components > Mesh > `FocusSword` (Static Mesh Component). Static Mesh = `/Game/MedievalSword/StaticMeshes/SM_Sword_08`. Parent Socket = `HandGrip_R` (`hand_r`). Relative Location sıfır, Rotation X/Y/Z yaklaşık -26,01° / 4,95° / 166,16°, Scale 1. Visible açık, Collision Presets = NoCollision, Simulate Physics ve Generate Overlap Events kapalı.
+
+D. `BPGA_FocusExecution` > Class Defaults > Execution bölümünde Attack Montage = `AM_FocusSwordAttack`, Attack Distance = 150 cm, Attack Play Rate = 1.0. Neutralize Effect = `GE_Neutralize` korunur. İki Blueprint'i Compile ve Save ile kaydet.
+
+**Kabul testleri**
+
+| # | Yap | Gör |
+|---|---|---|
+| 1 | PIE'da karakteri incele | ☑ Sağ elde görünür kılıç, NoCollision, fizik kapalı. |
+| 2 | GAS üzerinden Focus aç, üç NPC seç ve Execute gönder | ☑ Üç kez teleport, kamera varışı ve hedef başına tek Hit. |
+| 3 | Sekans sonunu kontrol et | ☑ Üç NPC'de neutralized ve mesh physics açık. İptal yok, kamera kontrolü bıraktı. |
+| 4 | Q, sol tık ve E ile hareketli ve duran NPC'lerde dene | ☐ Vuruş gövdeye denk gelir, bitince hareket ve bakış geri gelir. |
+
+**Bir şey ters giderse**
+
+| Belirti | Muhtemel neden |
+|---|---|
+| Başka bilgisayarda E çalışmıyor | Yerel montage eksik, ability aktivasyon kontrolü geçmiyor. |
+| Animasyon var, ragdoll yok | Notify tag'i, Branching Point veya Neutralize Effect atamasını kontrol et. |
+| Kılıç hedefe yetişmiyor | NPC kamera beklerken yer değiştirebilir. Vuruşu fiziksel temas tetiklemez. |
+
+**Geri dönüş** Eski `/Game/Animations/AM_FocusAttack` korunuyor. Elle geri dönmek için Attack Montage olarak onu seç, Attack Distance = 100 cm ve Attack Play Rate = 0.7 yap. Kılıçsız kurulumda FocusSword mesh referansını da temizle. Otomatik yedek geçişi yok. Yerel yedek `Saved/VeilSwordBackup-20261219-205034` altında.
+
+- **Commit mesajı:** `docs: document local Focus sword setup and PIE checks` (yalnızca dokümantasyon için öneri). Paylaşım öncesi [D9](../STATUS.md#debt) açık.
+- **Kendini test et**
+  1. Kılıçta collision kapalıyken vuruş nasıl işlenir?
+  2. In-place klip neden seçildi?
+
+<details>
+<summary>Cevaplar</summary>
+
+1. Notify, oyuncunun ASC'sine Event.Focus.Hit gönderir. Ability geçerli hedefe GE_Neutralize uygular.
+2. Saldırı noktasını teleport belirler. Klip ilave root motion ile karakteri ilerletmez.
+
+</details>
+
+- **Görüşme cümlesi:** Saldırı klibini Quinn'e uyarladım ve vuruşu montage üzerindeki tek notify ile mevcut GAS akışına bağladım.
+
+---
+
+### 10.4.2 NPC Hit Reaction
+- **Durum:** ◐ C++ build ve otomatik PIE geçti. Manuel kabul bekliyor.
+- **Amaç:** NPC, vuruşta kısa bir tepki gösterir ve ardından ragdoll'a geçer.
+- **Önce fikir:** Oyuncu vuruş işaretini verir. NPC düşüşün zamanını kendi animasyonuna göre belirler.
+- **Ön koşul:** 9.5, 10.4.1 ve NPC AnimBP içinde DefaultSlot.
+
+**Kararlar**
+
+| Karar | Öneri | Neden |
+|---|---|---|
+| Oyun durumu | State.Neutralized vuruşta uygulanır | NPC beklerken tekrar seçilemez. |
+| Tepki | Attack4_React_IP | Oyuncunun Attack4_IP saldırısıyla eşleşir. |
+| Fiziğe geçiş | Montage blend out başlangıcı | NPC idle pozuna dönmeden fizik başlar. |
+
+**Uygulama ve editör işleri**
+
+A. `NPCCharacter.h` içinde `HitReactionMontage` NPC sınıfının varsayılan ayarıdır.
+
+B. `NPCCharacter.cpp` içinde `HandleNeutralized` önce AI, hareket ve capsule'ı durdurur. `Montage_Play` çağrısına vuruş anındaki global hızın tersi verilir. Kamera ve saldırı kuyruğu bağımsız ilerler.
+
+C. `OnHitReactionBlendingOut` normal bitişte ve kesilmede `StartRagdoll` çağırır. Animasyon yoksa veya oynatılamazsa fizik doğrudan açılır. `EndPlay` kayıtlı callback'i temizler.
+
+D. `BP_AI` > Class Defaults > Neutralization > Hit Reaction Montage alanında `AM_NPC_HitReaction` kullan. Kaynak `SKM_Manny_Sword`, hedef `SKM_Manny_Simple`. Slot = DefaultSlot, Auto Blend Out açık, tekrar yok. Hasar klibine ikinci Hit notify ekleme.
+
+E. Yerel `/Game/ThirdParty/AS_OneHandedSwordAnimV1_Attack4_React_IP` klibi 30 fps'de kaynak kare 6 ile 18 arasını içerir (0,4 sn). `/Game/ThirdParty/AM_NPC_HitReaction` için Blend In ve Blend Out 0,006 sn, Blend Out Trigger Time 0. Hedefteki fizik, süre saymak yerine animasyonun bitişine bağlıdır.
+
+**Kabul testleri**
+
+| # | Yap | Gör |
+|---|---|---|
+| 1 | Q, sol tık ve E ile tek NPC'ye saldır | ☐ Hedef hareketi bırakır, tepki verir ve düşer. |
+| 2 | GAS üzerinden üç NPC seç | ☑ Üçü de önce fizik kapalıyken tepki verdi, sonra ragdoll'a geçti. Son ölçüm 0,390 / 0,390 / 0,359 sn. |
+| 3 | Tepkiyi kes | ☑ Kesilme callback'i fiziği başlattı. Sekans iptal olmadı. |
+| 4 | Montage ataması olmayan NPC'yi vur | ☑ Geçici NPC'de vuruş ve ragdoll aynı karede gerçekleşti. |
+
+**Bir şey ters giderse**
+
+| Belirti | Muhtemel neden |
+|---|---|
+| NPC hemen düşüyor | Montage ataması veya skeleton uyumu eksik. |
+| NPC hareketsiz bekliyor | AnimBP slot'u, animasyon güncellemesi veya Auto Blend Out ayarı. |
+
+- **Commit mesajı:** `feat: play NPC hit reaction before ragdoll` (yalnızca öneri).
+- **Kendini test et**
+  1. Neden State.Neutralized hemen uygulanır?
+  2. Neden animasyonun tamamen bitmesini beklemiyoruz?
+
+<details>
+<summary>Cevaplar</summary>
+
+1. Devriye, hareket ve seçim aynı anda durmalıdır.
+2. Blend out başladığında son hasar pozunu koruyarak fiziğe geçebiliriz.
+
+</details>
+
+- **Görüşme cümlesi:** NPC'nin oyun durumunu vuruşta GAS ile güncelledim ve ragdoll başlangıcını kendi montage callback'ine bağladım.
+
+---
+
+### 10.4.3 Havada Focus
+- **Durum:** ◐ Kayıt ve otomatik PIE geçti. Manuel kabul bekliyor.
+- **Amaç:** Sekiz metreden atlayıp yere inmeden beş NPC seçmek ve Execution başlatmak.
+- **Önce fikir:** Aynı atlayışı tekrar edebilmek için avluda sabit hedefler, arkada hareketli hedefler var.
+- **Ön koşul:** Focus, seçim ve Execution. Güncel animasyonlar için 10.4.1 ve 10.4.2 yerel assetleri.
+
+**Kararlar**
+
+| Karar | Öneri | Neden |
+|---|---|---|
+| Ayrı harita | `/Game/ThirdPerson/Lvl_FocusTest` | Ana harita ve başlangıç ayarı korunur. |
+| Yedi BP_AI | Zeminde üç, iki yan platformda birer, üst terasta iki | İlk beş hedef atlayışta 15 m içinde kalır. |
+| NavMesh | Yalnızca arka teras | İki devriye sabit hedefleri engellemez. |
+
+**Uygulama ve editör işleri**
+
+A. Content Browser > ThirdPerson > Lvl_FocusTest aç. Play > Spawn Player At > Default Player Start seç.
+
+B. Turkuaz yol üzerindeki beyaz oklara doğru W ile koş. Son okta Space ile atla. Kenarı geçince W'yi bırak, Q'ya bas ve aşağı bak.
+
+C. Öndeki iki NPC'yi, ortadaki NPC'yi ve yan platformlardaki iki NPC'yi sol tıkla seç. Havada E'ye bas.
+
+D. Tekrar atlamak için başlangıçtan bakınca solda kalan turkuaz rampayı kullan. Etkisizleşen hedefleri sıfırlamak için PIE'ı durdurup yeniden başlat.
+
+**Kabul testleri**
+
+| # | Yap | Gör |
+|---|---|---|
+| 1 | Koş, zıpla, havada Focus aç | ☑ Global hız 0,1. |
+| 2 | Görüşü sırayla hedeflere çevir, Event.Focus.Mark gönder | ☑ Beş seçim de havada. Uzaklıklar 10,70 ile 13,80 m arasında. |
+| 3 | Havada Event.Focus.Execute gönder | ☑ Beş NPC etkisiz ve fizikte. Oyuncu zeminde, global hız 1,0. |
+| 4 | Haritayı yeniden aç ve rampayı çık | ☑ Devriyeler hareket etti. Karakter rampadan başlangıca dönüp yeniden atladı. |
+| 5 | Aynı akışı klavye ve fareyle oyna | ☐ Kamera, seçim işaretleri ve vuruşların okunabilirliğini değerlendir. |
+
+**Bir şey ters giderse**
+
+| Belirti | Muhtemel neden |
+|---|---|
+| Atlayış yerine başka yerde doğuyorum | Play From Here veya Current Camera Location seçilmiş olabilir. |
+| Ortada büyük renkli kare | Targeting > Debug > Draw Debug açık olabilir. Bkz. D11. |
+| Arka devriye seçilemiyor | Menzil üç boyutlu. Terasa yaklaşarak dene. |
+
+- **Commit mesajı:** `feat: add aerial Focus test courtyard` (yalnızca öneri).
+- **Kendini test et**
+  1. Yükseklik farkı seçimi nasıl etkiler?
+  2. Neden beş hedef sabit?
+
+<details>
+<summary>Cevaplar</summary>
+
+1. Menzil ölçümü üç ekseni de içerir. Dikey uzaklık arttıkça yatay erişim azalır.
+2. Aynı atlayışı ve kamera açılarını tekrar karşılaştırmak için hedeflerin konumu korunur.
+
+</details>
+
+- **Görüşme cümlesi:** Seçim, kamera ve saldırı sırasını tek bir atlayışta tekrar edebilmek için ayrı bir test avlusu kurdum.
 
 ---
 

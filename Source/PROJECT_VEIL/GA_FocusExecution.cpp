@@ -58,7 +58,10 @@ void UGA_FocusExecution::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 	{
 		UE_LOG(LogFocusExecution, Verbose, TEXT("No ExecutionCamera on avatar, executing without camera framing"));
 	}
+	
+	// Listeners first: the first target may already wait for the camera
 	StartListeningForHits();
+	StartListeningForCamera();
 	CurrentTargetIndex = INDEX_NONE;
 	ProcessNextTarget();
 }
@@ -71,6 +74,7 @@ void UGA_FocusExecution::EndAbility(const FGameplayAbilitySpecHandle Handle, con
 	CurrentTargetIndex = INDEX_NONE;
 	CurrentTarget.Reset();
 	ExecutionCamera.Reset();
+	bAwaitingCamera = false;
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
@@ -173,12 +177,21 @@ void UGA_FocusExecution::ProcessNextTarget()
 	CurrentTarget = Target;
 	TeleportToTarget(Target);
 	
-	// After the teleport: FrameShot reads the new avatar location
-	if (UExecutionCameraComponent* Camera = ExecutionCamera.Get())
+	// After the teleport: FrameShot reads the new avatar location.
+	// True = camera is traveling, attack waits for Event.Camera.Arrived.
+	UExecutionCameraComponent* Camera = ExecutionCamera.Get();
+	if (Camera && Camera->FrameShot(GetAvatarActorFromActorInfo(), Target))
 	{
-		Camera->FrameShot(GetAvatarActorFromActorInfo(), Target);
+		bAwaitingCamera = true;
+		return;
 	}
 	
+	// No camera or hard cut: no arrival event will come, attack now
+	PlayAttack();
+}
+
+void UGA_FocusExecution::PlayAttack()
+{
 	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, AttackPlayRate);
 	MontageTask->OnBlendOut.AddDynamic(this, &UGA_FocusExecution::OnAttackBlendOut);
 	MontageTask->OnInterrupted.AddDynamic(this, &UGA_FocusExecution::OnAttackInterrupted);
@@ -219,6 +232,13 @@ void UGA_FocusExecution::StartListeningForHits()
 	UAbilityTask_WaitGameplayEvent* HitTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, VeilTags::Event_Focus_Hit, nullptr, false, true);
 	HitTask->EventReceived.AddDynamic(this, &UGA_FocusExecution::OnHitEventReceived);
 	HitTask->ReadyForActivation();
+}
+
+void UGA_FocusExecution::StartListeningForCamera()
+{
+	UAbilityTask_WaitGameplayEvent* CameraTask = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, VeilTags::Event_Camera_Arrived, nullptr, false, true);
+	CameraTask->EventReceived.AddDynamic(this, &UGA_FocusExecution::OnCameraArrived);
+	CameraTask->ReadyForActivation();
 }
 
 void UGA_FocusExecution::ApplyNeutralizeEffect(AActor* Target)
@@ -279,4 +299,17 @@ void UGA_FocusExecution::OnHitEventReceived(FGameplayEventData Payload)
 	UE_LOG(LogFocusExecution, Log, TEXT("Hit: %s"), *GetNameSafe(Target));
 	CurrentTarget.Reset();
 	ApplyNeutralizeEffect(Target);	
+}
+
+void UGA_FocusExecution::OnCameraArrived(FGameplayEventData Payload)
+{
+	// Use the ticket: ignore arrivals we did not ask for
+	if (!bAwaitingCamera)
+	{
+		return;
+	}
+	bAwaitingCamera = false;
+	
+	UE_LOG(LogFocusExecution, Log, TEXT("Camera arrived, attacking %s"), *GetNameSafe(CurrentTarget.Get()));
+	PlayAttack();
 }

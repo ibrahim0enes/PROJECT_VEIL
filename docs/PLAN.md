@@ -4,7 +4,7 @@ Plan ve durum için tek doğruluk kaynağı: bu dosya + [STATUS.md](STATUS.md). 
 
 **Tek sayfalık özet (bütün plan + şu anki konum):** [YOL-HARITASI.md](YOL-HARITASI.md)
 
-> **▶ Şu an:** Gün 9 bitti. Gün 10'dasın; 10.1 ve 10.2 bitti, **sıradaki adım 10.3** (travel motoru). Ayrıntı: [STATUS.md](STATUS.md) "ŞU AN NEREDEYİZ".
+> 10.4.3 için `Lvl_FocusTest` hazır. Havada beş hedefli PIE testi geçti. Sırada manuel atlayış ve 10.4 kamera istisnaları var. [Güncel durum](STATUS.md)
 
 ## 1. Bu doküman nasıl kullanılır?
 
@@ -53,8 +53,11 @@ Güncel: 19 Aralık. Gün 10 planlanandan uzun sürdü, 1 gün gerideyiz. Yeni t
 | 9.6 | Ortak hedeflenebilirlik yardımcısı | [gun-09](plan/gun-09-etkisizlestirme.md) | ☑ |
 | 10.1 | Bakış kilidi | [gun-10](plan/gun-10-execution-kamerasi.md) | ☑ |
 | 10.2 | Execution kamerası iskeleti | [gun-10](plan/gun-10-execution-kamerasi.md) | ☑ |
-| 10.3 | Travel motoru ve GA bağlantısı | [gun-10](plan/gun-10-execution-kamerasi.md) | ☐ |
-| 10.4 | Kamera varınca saldırı | [gun-10](plan/gun-10-execution-kamerasi.md) | ☐ |
+| 10.3 | Travel motoru ve GA bağlantısı | [gun-10](plan/gun-10-execution-kamerasi.md) | ☑ |
+| 10.4 | Kamera varınca saldırı | [gun-10](plan/gun-10-execution-kamerasi.md) | ◐ |
+| 10.4.1 | Kılıç ve saldırı animasyonu | [gun-10](plan/gun-10-execution-kamerasi.md#1041-kılıç-ve-saldırı-animasyonu) | ◐ |
+| 10.4.2 | NPC hasar animasyonu ve ragdoll | [gun-10](plan/gun-10-execution-kamerasi.md#1042-npc-hit-reaction) | ◐ |
+| 10.4.3 | Havada Focus test parkuru | [gun-10](plan/gun-10-execution-kamerasi.md#1043-havada-focus) | ◐ |
 | 10.5 | Aday açılar (engel ve görüş) | [gun-10](plan/gun-10-execution-kamerasi.md) | ☐ |
 | 10.6 | Dönüş ve hard cut yedeği | [gun-10](plan/gun-10-execution-kamerasi.md) | ☐ |
 | 10.7 | MVP testi ve video | [gun-10](plan/gun-10-execution-kamerasi.md) | ☐ |

@@ -99,6 +99,24 @@ Format: Karar / Neden / Reddedilenler. Durum belirtilmemişse "Kabul". "Planland
 - **Neden:** Mevcut kod yeni planın Gün 9 adımlarıyla birebir örtüşüyor (tek fark 9.6 parametresinin const olmaması). Gün 8 sonu temiz bir commit'te (`c9a51e6`) dursa da, sıfırlamak en az yarım gün harcatır ve sonuç aynı kod olur. Asset'ler (notify, GE_Neutralize, Physics Asset) de zaten doğru durumda.
 - **Reddedilenler:** Gün 8'e sıfırlayıp yeniden yazmak (zaman maliyeti, aynı sonuç; asset'leri ve haritadaki bir actor'ü kaybettirir). Öğrenme kazancı, her adımın "Kendini test et" soruları ve gün sonu defter notuyla sağlanır.
 
+## ADR-022: Görsel iyileştirme için Fab assetleri, repoya girmez (Kabul, 19 Aralık)
+- **Karar:** "One Handed Sword Animation V1" paketinden in-place bir saldırı ve yerel MedievalSword klasöründen tek kılıç kullanılır. Fab içeriği ve türetilen klipler yerel kalır.
+- **Neden:** İnandırıcı bir vuruş için mevcut oyuncu mesh'i korunur. Kaynak iskelet `SK_Mannequin_Sword`, hedef `SK_Mannequin` olduğu için retarget gerekir. Montage ve notify mevcut C++ akışına uyar.
+- **Reddedilenler:** "Assassin" karakteri (Dary Palasky): UE4 iskeleti, retarget kurulumu yarım ile bir gün, kumaş fiziği teleportta titreyebilir; freeze'e 2 gün var. Root motion sürümleri: teleport ile çakışır. Assetleri repoya koymak: lisans ihlali.
+- **Sonuç:** `Content/ThirdParty/`, `Content/OneHandSwordV1/`, `Content/MedievalSword/` ve `Content/Animations/AS_OneHandedSwordAnimV1_*.uasset` Git dışında. Bunlara referans veren iki Blueprint hâlâ Git'te izleniyor. Temiz clone için README'de kurulum ve yerel ayarlar açıklanmalı.
+
+## ADR-023 Kılıç vuruşu ve mesafesi (Kabul, 19 Aralık)
+- **Karar:** Quinn, `HandGrip_R` üzerinde sürekli görünen `SM_Sword_08` taşır. `AM_FocusSwordAttack` içindeki `Attack4_IP` 1.0 hızda oynar. 10. karede tek `Event.Focus.Hit` gönderilir. Attack Distance 150 cm.
+- **Neden:** Kısa in-place klip teleport konumunu korur. 165 cm denemesinde uzaklaşan NPC ile kılıç arasında boşluk görüldü. 150 cm'de üç hedefli PIE testinde görsel temas iyileşti. Hareketli hedefler için her açıdan temas garantisi yok.
+- **Reddedilenler:** İkinci bir socket açmak, fiziksel overlap ile ikinci bir vuruş kaynağı yaratmak ve eski montage'ın üzerine yazmak.
+- **Sonuç:** C++ değişmedi. `AM_FocusAttack` elle geri dönüş için korundu. [Kurulum, test ve geri dönüş](plan/gun-10-execution-kamerasi.md#1041-kılıç-ve-saldırı-animasyonu)
+
+## ADR-024 NPC hasar animasyonundan ragdoll'a geçiş (Kabul, 19 Aralık)
+- **Karar:** Vuruş anında `State.Neutralized` gelir. AI, hareket ve capsule kapanır. NPC kendi `HitReactionMontage` animasyonunu oynatır. Blend out başlarken fizik devreye girer. Animasyon kesilirse aynı geçiş yapılır. Atama veya oynatma yoksa doğrudan ragdoll başlar.
+- **Neden:** Oyuncu vuruşla birlikte hedefi elemiş olur. NPC'nin tepkisi, kamera ve oyuncunun saldırı kuyruğundan bağımsızdır. Blend out anında fizik başlayınca NPC ayağa dönmeden son pozu fiziğe aktarır.
+- **Zaman:** Sadece hasar montage'ının hızı, vuruş anındaki global time dilation değerinin tersiyle çarpılır. NPC fiziği dünya zamanında kalır. Global hız animasyon sırasında değişirse kalan bölümün gerçek süresi değişebilir.
+- **Reddedilenler:** Timer, WaitDelay, yeni bir neutralized bool'u ve oyuncunun NPC animasyonunu beklemesi.
+
 ## ADR-021: Yeni takvim, Gün 11 ve Gün 12 kesildi (Kabul, 19 Aralık)
 - **Karar:** 19 Ara 10.3 + 10.4, 20 Ara 10.5 + 10.6 + 10.7, 21 Ara Gün 13 (edge case, packaging, freeze), 22 README, 23 prova. Gün 11 (kamera cilası) ve Gün 12 (güvenli teleport) yapılmıyor.
 - **Neden:** Gün 10 planlanandan 1 gün uzun sürdü (rehber moduna geçiş: kodu kullanıcı yazıyor, öğrenme öncelikli). Lead için en önemli kısım kamera; MUST ve SHOULD kamera adımları korunmalı.

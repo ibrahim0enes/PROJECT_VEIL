@@ -73,8 +73,17 @@ private:
 	/** Places the avatar AttackDistance in front of Target, facing it. */
 	void TeleportToTarget(AActor* Target);
 	
+	/** Plays the attack montage on the current target and binds its end events. */
+	void PlayAttack();
+	
 	/** Starts a single hit listener for the whole sequence. */
 	void StartListeningForHits();
+	
+	/** Starts a single camera arrival listener for the whole sequence. */
+	void StartListeningForCamera();
+	
+	/** True while we wait for the camera to arrive at the current shot. Ticket: one arrival, one attack. */
+	bool bAwaitingCamera = false;
 	
 	/** Applies NeutralizeEffect from our ASC to the target's ASC. */
 	void ApplyNeutralizeEffect(AActor* Target);
@@ -90,5 +99,9 @@ private:
 	/** Impact frame of the attack: the current target is hit. */
 	UFUNCTION()
 	void OnHitEventReceived(FGameplayEventData Payload);
+	
+	/** Camera reached the shot: start the attack if we were waiting for it. */
+	UFUNCTION()
+	void OnCameraArrived(FGameplayEventData Payload);
 	
 };
