@@ -5,6 +5,8 @@
 #include "VeilGameplayTags.h"
 #include "AbilitySystemGlobals.h"
 #include "AbilitySystemComponent.h"
+#include "GameFramework/InputSettings.h"
+#include "Misc/App.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogExecutionCamera, Log, All);
 
@@ -17,7 +19,7 @@ UExecutionCameraComponent::UExecutionCameraComponent()
 	SetUsingAbsoluteLocation(true);
 	SetUsingAbsoluteRotation(true);
 	
-	// Tick only while traveling (enabled in 9.7b)
+	// Tick only while traveling (enabled in 10.3)
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bStartWithTickEnabled = false;
 	PrimaryComponentTick.TickGroup = TG_PostUpdateWork;
@@ -51,6 +53,28 @@ void UExecutionCameraComponent::BeginPlay()
 	
 }
 
+void UExecutionCameraComponent::TickComponent(float DeltaTime, ELevelTick TickType,
+	FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	TravelElapsed += FApp::GetDeltaTime();
+	
+	// Progress of the travel, 0 = start, 1 = arrived
+	const float Alpha = FMath::Clamp(TravelElapsed / ActiveTravelDuration, 0.f, 1.f);
+	
+	// Slow start, slow stop
+	const float Eased = FMath::InterpEaseInOut(0.f, 1.f, Alpha, EaseExponent);
+	
+	const FVector NewLocation = FMath::Lerp(TravelStartLocation, TravelEndLocation, Eased);
+	const FQuat NewRotation = FQuat::Slerp(TravelStartRotation, TravelEndRotation, Eased);
+	SetWorldLocationAndRotation(NewLocation, NewRotation);
+	
+	if (Alpha >= 1.f)
+	{
+		SetComponentTickEnabled(false);
+	}
+}
+
 void UExecutionCameraComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (UAbilitySystemComponent* ASC = CachedASC.Get())
@@ -78,6 +102,28 @@ void UExecutionCameraComponent::SetGameplayCamera(UCameraComponent* InCamera)
 bool UExecutionCameraComponent::IsControllingView() const
 {
 	return IsActive();
+}
+
+bool UExecutionCameraComponent::FrameShot(const AActor* Subject, const AActor* Target)
+{
+	if (!Subject || !Target)
+	{
+		UE_LOG(LogExecutionCamera, Warning, TEXT("FrameShot: Subject or Target is null"));
+		return false;
+	}
+
+	const FVector SubjectLocation = Subject->GetActorLocation();
+	const FVector TargetLocation = Target->GetActorLocation();
+
+	const float FacingYaw = (TargetLocation - SubjectLocation).Rotation().Yaw;
+
+	const FVector FocusPoint = (SubjectLocation + TargetLocation) * 0.5f + FVector(0.f, 0.f, FocusHeight);
+
+	const FVector ShotDir = FRotator(ShotPitch, FacingYaw + ShotYawOffset, 0.f).Vector();
+
+	const FVector ShotLocation = FocusPoint - ShotDir * ShotDistance;
+
+	return StartTravel(ShotLocation, ShotDir.Rotation(), TravelDuration);
 }
 
 void UExecutionCameraComponent::OnControlTagChanged(const FGameplayTag Tag, int32 NewCount)
@@ -130,4 +176,26 @@ void UExecutionCameraComponent::ReleaseControl()
 	// Stop any travel in progress (travel arrives in 10.3)
 	SetComponentTickEnabled(false);
 	UE_LOG(LogExecutionCamera, Log, TEXT("Execution camera released control"));
+}
+
+bool UExecutionCameraComponent::StartTravel(const FVector& Location, const FRotator& Rotation, float Duration)
+{
+	TravelStartLocation = GetComponentLocation();
+	TravelStartRotation = GetComponentQuat();
+	TravelEndLocation = Location;
+	TravelEndRotation = Rotation.Quaternion();
+	
+	if (Duration > 0.0f)
+	{
+		ActiveTravelDuration = Duration;
+		TravelElapsed = 0.f;
+		SetComponentTickEnabled(true);
+		return true;
+	}
+	else
+	{
+		SetWorldLocationAndRotation(Location, Rotation);
+		SetComponentTickEnabled(false);
+		return false;
+	}
 }
