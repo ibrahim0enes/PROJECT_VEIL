@@ -2,21 +2,19 @@
 
 Tek checklist. Anahtar: ☐ yapılmadı / ◐ yarım / ☑ tamam. Plan: [PLAN.md](PLAN.md).
 
-Son güncelleme: 17 Aralık. Kod: `546692d` + commit edilmemiş değişiklikler (aşağıda "Commit bekleyenler").
+Son güncelleme: 19 Aralık. Kod: `ffd31d5` (main = origin/main).
 
 ## Commit bekleyenler (commit'i kullanıcı atar)
 
-| Ne | Dosyalar | Önerilen mesaj |
-|---|---|---|
-| Plan dokümanları | `CLAUDE.md`, `docs/` | `docs: restructure plan around docs/PLAN.md, keep day 9` |
-| 10.2 kod | `PROJECT_VEILCharacter.h/.cpp`, `ExecutionCameraComponent.cpp` | `feat(camera): hand gameplay camera to execution camera before BeginPlay` (hazır) |
+Yok.
 
 ## ▶ ŞU AN NEREDEYİZ
 
 - **Gün 9 bitti.** Eski deneme yeni planın 9.1 ile 9.6 adımlarıyla birebir örtüşüyor; sıfırlama yapılmadı (karar ADR-020, kabul edildi).
 - **Gün 10'dayız.** 10.1 ve 10.2 bitti (10.2: build temiz, testler geçti, 17 Ara).
-- **Sıradaki iş: 10.3** (travel motoru ve GA bağlantısı). İlk alt adım A0: eski hard cut kalıntısını sil.
-- Kodda yeni planda olmayan bir kalıntı var: GA'daki control rotation hard cut'ı. 10.3'ün ilk alt adımında silinir.
+- **10.3 yarım:** A0 (hard cut silindi), A ve B (ayarlar + travel durumu) ☑. **Sıradaki: C ve D** (`StartTravel`, `TickComponent`), sonra E, G, H.
+- 17 Aralık'tan itibaren rehber modu: kodu kullanıcı yazar, Claude yönlendirir ve inceler.
+- **Yeni takvim (ADR-021):** 19 Ara 10.3 + 10.4 · 20 Ara 10.5-10.7 · 21 Ara Gün 13 + freeze. Gün 11 ve Gün 12 kesildi.
 
 ## Gün 1 ile 8
 
@@ -49,7 +47,7 @@ Plandan küçük fark: 9.6'da parametre `AActor*` (const değil), çünkü `Exec
 |---|---|---|---|
 | 10.1 | Bakış kilidi | ☑ | 65465fd, 1896c15 (build 10:46'da temiz) |
 | 10.2 | Execution kamerası iskeleti | ☑ | dad0d85, 546692d + commit bekleyen |
-| 10.3 | Travel motoru ve GA bağlantısı | ☐ | (sadece tick ayarları hazır) |
+| 10.3 | Travel motoru ve GA bağlantısı | ◐ A0, A, B ☑ | 9057130, ffd31d5 |
 | 10.4 | Kamera varınca saldırı | ☐ | (sadece `Event_Camera_Arrived` tag'i hazır) |
 | 10.5 | Aday açılar | ☐ | |
 | 10.6 | Dönüş ve hard cut yedeği | ☐ | |
@@ -61,7 +59,7 @@ Plandan küçük fark: 9.6'da parametre `AActor*` (const değil), çünkü `Exec
 2. ☑ Build temiz (17 Ara, 6/6 action, hata ve uyarı yok).
 3. ☑ 10.2 kabul testleri geçti (17 Ara). Not: GA'daki eski hard cut kalıntısı yüzünden testte kamera yerinde kalır ve bitişte son açıya sıçrar; bu 10.3'te düzelir.
 
-## Gün 11: Kamera cilası (COULD)
+## Gün 11: Kamera cilası (KESİLDİ, ADR-021)
 
 | ID | İş | Durum |
 |---|---|---|
@@ -69,7 +67,7 @@ Plandan küçük fark: 9.6'da parametre `AActor*` (const değil), çünkü `Exec
 | 11.2 | Focus giriş/çıkış kamerası | ☐ |
 | 11.3 | Ayar turu | ☐ |
 
-## Gün 12: Güvenli teleport noktası
+## Gün 12: Güvenli teleport noktası (KESİLDİ, ADR-021)
 
 | ID | İş | Durum |
 |---|---|---|
@@ -98,12 +96,11 @@ Plandan küçük fark: 9.6'da parametre `AActor*` (const değil), çünkü `Exec
 
 | Ne | Nerede | Ne zaman |
 |---|---|---|
-| Control rotation hard cut: `ApplyExecutionCamera`, `ExecutionCameraYawOffset`, `ExecutionCameraPitch`, `GameFramework/Controller.h` include | `GA_FocusExecution.h` (ayarlar + bildirim), `GA_FocusExecution.cpp` (`TeleportToTarget` içindeki çağrı + fonksiyon gövdesi) | 10.3, alt adım A |
 
 ## DEBT
 
 - D1: Tag abonelik kalıbı 4 yerde tekrar ediyor (TimeDilation, Targeting, NPC, ExecutionCamera) → 13.1.
-- D2: Teleport noktası duvar veya NPC içine düşebilir → Gün 12.
+- D2: Teleport noktası duvar veya NPC içine düşebilir. Gün 12 kesildi; README ve mülakatta bilinen sınır olarak anlatılır.
 - D3: Erken packaging testi yapılmadı → 13.5.
 - D4: Commit mesajlarında `" -m "` kalıntısı (52/65 commit). Bundan sonra başlık ve gövde iki ayrı `-m`. `546692d`'nin mesajı da yanlış (FrameShot silmedi, TickGroup + tag ekledi).
 - D5: Şablon artıkları (`AMyActor`, `Variant_*`) derleme süresini uzatıyor. Kapsam dışı; silme kararı kullanıcıda.

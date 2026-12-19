@@ -99,5 +99,11 @@ Format: Karar / Neden / Reddedilenler. Durum belirtilmemişse "Kabul". "Planland
 - **Neden:** Mevcut kod yeni planın Gün 9 adımlarıyla birebir örtüşüyor (tek fark 9.6 parametresinin const olmaması). Gün 8 sonu temiz bir commit'te (`c9a51e6`) dursa da, sıfırlamak en az yarım gün harcatır ve sonuç aynı kod olur. Asset'ler (notify, GE_Neutralize, Physics Asset) de zaten doğru durumda.
 - **Reddedilenler:** Gün 8'e sıfırlayıp yeniden yazmak (zaman maliyeti, aynı sonuç; asset'leri ve haritadaki bir actor'ü kaybettirir). Öğrenme kazancı, her adımın "Kendini test et" soruları ve gün sonu defter notuyla sağlanır.
 
+## ADR-021: Yeni takvim, Gün 11 ve Gün 12 kesildi (Kabul, 19 Aralık)
+- **Karar:** 19 Ara 10.3 + 10.4, 20 Ara 10.5 + 10.6 + 10.7, 21 Ara Gün 13 (edge case, packaging, freeze), 22 README, 23 prova. Gün 11 (kamera cilası) ve Gün 12 (güvenli teleport) yapılmıyor.
+- **Neden:** Gün 10 planlanandan 1 gün uzun sürdü (rehber moduna geçiş: kodu kullanıcı yazıyor, öğrenme öncelikli). Lead için en önemli kısım kamera; MUST ve SHOULD kamera adımları korunmalı.
+- **Reddedilenler:** Gün 12'yi korumak için 10.5 veya 10.6'yı kesmek (kamera kalitesi Lead'in önceliği). Packaging testini atlamak (demo exe ile yapılabilmeli).
+- **Sonuç:** Teleport noktasının duvar veya NPC içine düşme riski bilinen sınır olarak README'ye ve mülakat cevabına girer (çözüm fikri: NavMesh projeksiyonu + capsule overlap).
+
 ## ADR-019: Kapsam dışı
 - Motion Warping, görsel FX, Level Sequence, BT patrol'un C++'a taşınması, multiplayer.

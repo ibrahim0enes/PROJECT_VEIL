@@ -25,17 +25,17 @@ Lead, Assassin's Creed Mirage tarzı bir **Focus** mekaniği istiyor ve bunun **
 
 ## 3. Takvim
 
-Bugün: 17 Aralık. Gün 9 sabah bitti (sıfırlama yok, ADR-020). Bu sayede yarım gün kazanıldı: Gün 10 bugün başlıyor ve yarın biter. Gün 11 COULD olarak 21 Aralık buffer'ında kalıyor.
+Güncel: 19 Aralık. Gün 10 planlanandan uzun sürdü, 1 gün gerideyiz. Yeni takvim (ADR-021): Gün 11 ve Gün 12 kesildi, Gün 13 21 Aralık'a kaydı, ayrı buffer günü kalmadı.
 
 | Gün | Tarih | Tema | Adımlar | Durum |
 |---|---|---|---|---|
 | 1 ile 8 | 9 ile 16 Ara | Temel sistemler | [00](plan/00-tamamlananlar.md) | ☑ |
 | 9 | 17 Ara (sabah) | Etkisizleştirme | 9.1 ile 9.6 | ☑ |
-| 10 | 17 Ara öğleden sonra + 18 Ara | Execution kamerası ve MVP | 10.1 ☑, 10.2 ☑, 10.3 ile 10.7 | ◐ |
-| 12 | 19 Ara | Güvenli teleport noktası | 12.1, 12.2 | ☐ |
-| 13 | 20 Ara | Edge case, refactor, freeze | 13.1 ile 13.5 | ☐ |
-| (11) | 21 Ara, buffer içinde | Kamera cilası (COULD) | 11.1 ile 11.3 | ☐ |
-| | 21 Ara | Buffer | | ☐ |
+| 10 | 17 ile 19 Ara | Execution kamerası (19 Ara: 10.3 + 10.4, MVP akışı) | 10.1 ☑, 10.2 ☑, 10.3, 10.4 | ◐ |
+| 10 | 20 Ara | Kamera cilası ve MVP | 10.5, 10.6, 10.7 (`v0.1-mvp`) | ☐ |
+| 13 | 21 Ara | Edge case, packaging, FEATURE FREEZE | 13.3, 13.4, 13.5 (13.1, 13.2 zaman kalırsa) | ☐ |
+| ~~12~~ | KESİLDİ | Güvenli teleport noktası | bilinen sınır olarak anlatılır | ✗ |
+| ~~11~~ | KESİLDİ | Kamera cilası | | ✗ |
 | | 22 Ara | README + video | | ☐ |
 | | 23 Ara | Prova | | ☐ |
 | | 24 Ara | Mülakat | | |

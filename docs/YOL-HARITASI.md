@@ -2,7 +2,7 @@
 
 Tek sayfada bütün plan ve şu anki konum. Ayrıntılı adım tarifleri `docs/plan/` altında, günlük checklist [STATUS.md](STATUS.md)'de.
 
-Son güncelleme: 17 Aralık. Kod: `546692d` (main = origin/main).
+Son güncelleme: 19 Aralık. Kod: `ffd31d5` (main = origin/main, çalışma alanı temiz).
 
 ---
 
@@ -11,18 +11,24 @@ Son güncelleme: 17 Aralık. Kod: `546692d` (main = origin/main).
 ```
 Gün 1-8  ████████████  ☑ bitti
 Gün 9    ████████████  ☑ bitti (sıfırlanmadı, ADR-020)
-Gün 10   ████░░░░░░░░  ◐ 10.1 ☑ · 10.2 ☑ · 10.3 ☐ ◀── BURADASIN · 10.4-10.7 ☐
-Gün 11   ░░░░░░░░░░░░  ☐ (COULD, ilk kesilecek)
-Gün 12   ░░░░░░░░░░░░  ☐
+Gün 10   █████░░░░░░░  ◐ 10.1 ☑ · 10.2 ☑ · 10.3 ◐ ◀── BURADASIN · 10.4-10.7 ☐
+Gün 11   ✗ kesildi (ADR-021)
+Gün 12   ✗ kesildi (ADR-021)
 Gün 13   ░░░░░░░░░░░░  ☐
 21-24 Ara ░░░░░░░░░░░  ☐
 ```
 
-**10.2 bitti** (17 Ara: build temiz, 6 kabul testi geçti).
+**10.3 Travel motoru ve GA bağlantısı (rehber modu: kodu kullanıcı yazar)**
+- ☑ A0: eski hard cut silindi (`9057130`)
+- ☑ A ve B: kamera ayarları + travel durumu header'da (`ffd31d5`)
+- ☐ **C ve D: `StartTravel` + `TickComponent`** ◀── SIRADAKİ
+- ☐ E: `FrameShot`
+- ☐ G: GA kamerayı bulur, teleporttan sonra `FrameShot` çağırır
+- ☐ H: build + kabul testleri
 
-**Sıradaki iş: 10.3, travel motoru ve GA bağlantısı.** İlk alt adım A0: GA'daki eski hard cut kalıntısını sil.
+**Takvim (ADR-021):** 19 Ara 10.3 + 10.4 · 20 Ara 10.5-10.7 · 21 Ara Gün 13 + freeze · 22 README · 23 prova. Gün 11 ve 12 kesildi.
 
-**Commit bekleyenler (commit'i sen atarsın):** `CLAUDE.md` + `docs/` (öneri: `docs: restructure plan around docs/PLAN.md, keep day 9`) ve 10.2 kodu (öneri: `feat(camera): hand gameplay camera to execution camera before BeginPlay`, hazır). Liste: [STATUS.md](STATUS.md).
+**Commit bekleyen:** yok.
 
 ---
 
@@ -54,10 +60,11 @@ her hedef: ışınlan → kamera yeni açıya ilerler → saldırı → vuruş a
 |---|---|---|---|
 | 9 ile 16 Ara | 1 ile 8 | Temel sistemler | ☑ |
 | 17 Ara sabah | 9 | Etkisizleştirme | ☑ |
-| **17 Ara öğleden sonra + 18 Ara** | **10** | **Execution kamerası ve MVP** | **◐** |
-| 19 Ara | 12 | Güvenli teleport noktası | ☐ |
-| 20 Ara | 13 | Edge case, refactor, FEATURE FREEZE | ☐ |
-| 21 Ara | | Buffer (+ zaman kalırsa Gün 11) | ☐ |
+| 17 ile 18 Ara | 10 | 10.1, 10.2, 10.3'ün yarısı | ☑ |
+| **19 Ara** | **10** | **10.3 + 10.4: MVP akışı kamerayla çalışır** | **◐** |
+| 20 Ara | 10 | 10.5 + 10.6 + 10.7 (MVP videosu, tag `v0.1-mvp`) | ☐ |
+| 21 Ara | 13 | Edge case, packaging, FEATURE FREEZE | ☐ |
+| KESİLDİ | 11, 12 | Kamera cilası, güvenli teleport (ADR-021) | ✗ |
 | 22 Ara | | README + video | ☐ |
 | 23 Ara | | Prova | ☐ |
 | 24 Ara | | **Mülakat** | |
