@@ -2,7 +2,7 @@
 
 Tek sayfada bütün plan ve şu anki konum. Ayrıntılı adım tarifleri `docs/plan/` altında, günlük checklist [STATUS.md](STATUS.md)'de.
 
-Son güncelleme: 19 Aralık. Kod: `ffd31d5` (main = origin/main, çalışma alanı temiz).
+Son güncelleme: 19 Aralık. Kod: `3dfd299` (main = origin/main, çalışma alanı temiz).
 
 ---
 
@@ -21,9 +21,9 @@ Gün 13   ░░░░░░░░░░░░  ☐
 **10.3 Travel motoru ve GA bağlantısı (rehber modu: kodu kullanıcı yazar)**
 - ☑ A0: eski hard cut silindi (`9057130`)
 - ☑ A ve B: kamera ayarları + travel durumu header'da (`ffd31d5`)
-- ☐ **C ve D: `StartTravel` + `TickComponent`** ◀── SIRADAKİ
-- ☐ E: `FrameShot`
-- ☐ G: GA kamerayı bulur, teleporttan sonra `FrameShot` çağırır
+- ☑ C ve D: `StartTravel` + `TickComponent` (`3dfd299`)
+- ☑ E: `FrameShot` (`3dfd299`)
+- ☐ **G: GA kamerayı bulur, teleporttan sonra `FrameShot` çağırır** ◀── SIRADAKİ
 - ☐ H: build + kabul testleri
 
 **Takvim (ADR-021):** 19 Ara 10.3 + 10.4 · 20 Ara 10.5-10.7 · 21 Ara Gün 13 + freeze · 22 README · 23 prova. Gün 11 ve 12 kesildi.

@@ -2,7 +2,7 @@
 
 Tek checklist. Anahtar: ☐ yapılmadı / ◐ yarım / ☑ tamam. Plan: [PLAN.md](PLAN.md).
 
-Son güncelleme: 19 Aralık. Kod: `ffd31d5` (main = origin/main).
+Son güncelleme: 19 Aralık. Kod: `3dfd299` (main = origin/main).
 
 ## Commit bekleyenler (commit'i kullanıcı atar)
 
@@ -12,7 +12,7 @@ Yok.
 
 - **Gün 9 bitti.** Eski deneme yeni planın 9.1 ile 9.6 adımlarıyla birebir örtüşüyor; sıfırlama yapılmadı (karar ADR-020, kabul edildi).
 - **Gün 10'dayız.** 10.1 ve 10.2 bitti (10.2: build temiz, testler geçti, 17 Ara).
-- **10.3 yarım:** A0 (hard cut silindi), A ve B (ayarlar + travel durumu) ☑. **Sıradaki: C ve D** (`StartTravel`, `TickComponent`), sonra E, G, H.
+- **10.3 yarım:** A0, A, B, C, D, E ☑ (kamera tarafı bitti, build temiz). **Sıradaki: G** (GA teleporttan sonra `FrameShot` çağırır), sonra H (build + kabul testleri).
 - 17 Aralık'tan itibaren rehber modu: kodu kullanıcı yazar, Claude yönlendirir ve inceler.
 - **Yeni takvim (ADR-021):** 19 Ara 10.3 + 10.4 · 20 Ara 10.5-10.7 · 21 Ara Gün 13 + freeze. Gün 11 ve Gün 12 kesildi.
 
@@ -47,7 +47,7 @@ Plandan küçük fark: 9.6'da parametre `AActor*` (const değil), çünkü `Exec
 |---|---|---|---|
 | 10.1 | Bakış kilidi | ☑ | 65465fd, 1896c15 (build 10:46'da temiz) |
 | 10.2 | Execution kamerası iskeleti | ☑ | dad0d85, 546692d + commit bekleyen |
-| 10.3 | Travel motoru ve GA bağlantısı | ◐ A0, A, B ☑ | 9057130, ffd31d5 |
+| 10.3 | Travel motoru ve GA bağlantısı | ◐ A0 ile E ☑ | 9057130, ffd31d5, 3dfd299 |
 | 10.4 | Kamera varınca saldırı | ☐ | (sadece `Event_Camera_Arrived` tag'i hazır) |
 | 10.5 | Aday açılar | ☐ | |
 | 10.6 | Dönüş ve hard cut yedeği | ☐ | |

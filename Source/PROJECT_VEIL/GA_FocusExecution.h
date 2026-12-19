@@ -9,6 +9,7 @@
 class UTargetingComponent;
 class UAnimMontage;
 class UGameplayEffect;
+class UExecutionCameraComponent;
 
 /**
  * 
@@ -59,6 +60,9 @@ private:
 	TArray<TWeakObjectPtr<AActor>> TargetQueue;
 	
 	int32 CurrentTargetIndex = INDEX_NONE;
+	
+	/** Camera on the avatar. Found once at activation. Weak: the character owns it, not the ability. */
+	TWeakObjectPtr<UExecutionCameraComponent> ExecutionCamera;
 	
 	/** Target being attacked right now. Cleared when hit (consumed), so one hit per target. */
 	TWeakObjectPtr<AActor> CurrentTarget;

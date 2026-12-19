@@ -11,6 +11,7 @@
 #include "AbilitySystemGlobals.h"
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
+#include "ExecutionCameraComponent.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocusExecution, Log, All);
 
@@ -50,6 +51,13 @@ void UGA_FocusExecution::ActivateAbility(const FGameplayAbilitySpecHandle Handle
 	}
 	
 	UE_LOG(LogFocusExecution, Log, TEXT("Execution activated, %d targets"), TargetQueue.Num());
+	
+	// Found once here, not per target. Optional: execution still works without it
+	ExecutionCamera = GetAvatarActorFromActorInfo()->FindComponentByClass<UExecutionCameraComponent>();
+	if (!ExecutionCamera.IsValid())
+	{
+		UE_LOG(LogFocusExecution, Verbose, TEXT("No ExecutionCamera on avatar, executing without camera framing"));
+	}
 	StartListeningForHits();
 	CurrentTargetIndex = INDEX_NONE;
 	ProcessNextTarget();
@@ -62,6 +70,7 @@ void UGA_FocusExecution::EndAbility(const FGameplayAbilitySpecHandle Handle, con
 	TargetQueue.Reset();
 	CurrentTargetIndex = INDEX_NONE;
 	CurrentTarget.Reset();
+	ExecutionCamera.Reset();
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
 
@@ -163,6 +172,12 @@ void UGA_FocusExecution::ProcessNextTarget()
 	}
 	CurrentTarget = Target;
 	TeleportToTarget(Target);
+	
+	// After the teleport: FrameShot reads the new avatar location
+	if (UExecutionCameraComponent* Camera = ExecutionCamera.Get())
+	{
+		Camera->FrameShot(GetAvatarActorFromActorInfo(), Target);
+	}
 	
 	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, AttackPlayRate);
 	MontageTask->OnBlendOut.AddDynamic(this, &UGA_FocusExecution::OnAttackBlendOut);
