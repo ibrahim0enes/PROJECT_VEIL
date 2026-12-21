@@ -25,7 +25,8 @@ public class PROJECT_VEIL : ModuleRules
 			"GameplayTasks"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.Add("PhysicsCore");
+		PrivateDependencyModuleNames.Add("Niagara");
 
 		PublicIncludePaths.AddRange(new string[] {
 			"PROJECT_VEIL",

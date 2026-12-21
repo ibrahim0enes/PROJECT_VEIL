@@ -68,7 +68,7 @@ public:
 	TArray<TObjectPtr<AActor>> CandidateActors;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting|Debug")
-	bool bDrawDebug = true;
+	bool bDrawDebug = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Targeting|Debug",
 		meta = (EditCondition = "bDrawDebug", ClampMin = "0.0", Units = "s"))

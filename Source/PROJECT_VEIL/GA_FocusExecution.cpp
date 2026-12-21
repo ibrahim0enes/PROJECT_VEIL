@@ -12,6 +12,15 @@
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
 #include "ExecutionCameraComponent.h"
+#include "NPCCharacter.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "NiagaraSystem.h"
+#include "Engine/World.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogFocusExecution, Log, All);
 
@@ -70,6 +79,15 @@ void UGA_FocusExecution::EndAbility(const FGameplayAbilitySpecHandle Handle, con
                                     const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
 	UE_LOG(LogFocusExecution, Display, TEXT("Execution ended, Cancelled: %s"), bWasCancelled ? TEXT("true") : TEXT("false"));
+	StopBladeTrail();
+	ReleaseTargetMovement();
+	if (ANPCCharacter* NPC = ReactingNPC.Get())
+	{
+		NPC->OnReactionFinished.RemoveAll(this);
+		NPC->RestoreReactionClock();
+	}
+	ReactingNPC.Reset();
+	bAttackFinished = false;
 	TargetQueue.Reset();
 	CurrentTargetIndex = INDEX_NONE;
 	CurrentTarget.Reset();
@@ -169,13 +187,14 @@ void UGA_FocusExecution::ProcessNextTarget()
 			return ;
 		}
 		Target = TargetQueue[CurrentTargetIndex].Get();
-		if (ITargetable::IsActorTargetable(Target))		{
+		if (ITargetable::IsActorTargetable(Target) && TeleportToTarget(Target))
+		{
 			break;
 		}
-		UE_LOG(LogFocusExecution, Log, TEXT("Skipping invalid target"));
+		UE_LOG(LogFocusExecution, Log, TEXT("Skipping invalid or unreachable target"));
 	}
 	CurrentTarget = Target;
-	TeleportToTarget(Target);
+	bAttackFinished = false;
 	
 	// After the teleport: FrameShot reads the new avatar location.
 	// True = camera is traveling, attack waits for Event.Camera.Arrived.
@@ -192,39 +211,170 @@ void UGA_FocusExecution::ProcessNextTarget()
 
 void UGA_FocusExecution::PlayAttack()
 {
+	if (!ITargetable::IsActorTargetable(CurrentTarget.Get()))
+	{
+		ReleaseTargetMovement();
+		CurrentTarget.Reset();
+		ProcessNextTarget();
+		return;
+	}
+
 	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, AttackPlayRate);
 	MontageTask->OnBlendOut.AddDynamic(this, &UGA_FocusExecution::OnAttackBlendOut);
 	MontageTask->OnInterrupted.AddDynamic(this, &UGA_FocusExecution::OnAttackInterrupted);
 	MontageTask->OnCancelled.AddDynamic(this, &UGA_FocusExecution::OnAttackInterrupted);
+	StartBladeTrail();
 	MontageTask->ReadyForActivation();
 }
 
-void UGA_FocusExecution::TeleportToTarget(AActor* Target)
+bool UGA_FocusExecution::TeleportToTarget(AActor* Target)
 {
 	ACharacter* Character = Cast<ACharacter>(GetAvatarActorFromActorInfo());
-	if (!Character || !Target)
+	if (!Character || !Target || !Character->GetWorld())
+	{
+		return false;
+	}
+
+	const UCapsuleComponent* Capsule = Character->GetCapsuleComponent();
+	const float HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+	const FVector Origin = Target->GetActorLocation();
+	const FCollisionShape Shape = Capsule->GetCollisionShape();
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(StealthPosition), false, Character);
+	Query.AddIgnoredActor(Target);
+	UWorld* World = Character->GetWorld();
+
+	// Prefer directly behind. Keep the target's original yaw even at the edge of a platform.
+	for (float Angle : {0.f, 30.f, -30.f, 55.f, -55.f})
+	{
+		const FRotator Facing(0.f, Target->GetActorRotation().Yaw + Angle, 0.f);
+		const FVector Rear = Origin - Facing.Vector() * AttackDistance;
+		FHitResult Floor;
+		if (!World->LineTraceSingleByChannel(Floor, Rear, Rear - FVector(0, 0, HalfHeight + 30.f), ECC_Pawn, Query)
+			|| !Character->GetCharacterMovement()->IsWalkable(Floor))
+		{
+			continue;
+		}
+		const FVector Destination = Floor.ImpactPoint + FVector(0, 0, HalfHeight + 2.f);
+		if (FMath::Abs(Destination.Z - Origin.Z) > 18.f ||
+			World->OverlapBlockingTestByProfile(Destination, FQuat::Identity, Capsule->GetCollisionProfileName(), Shape, Query))
+		{
+			continue;
+		}
+
+		const FVector Departure = Character->GetActorLocation();
+		if (!Character->SetActorLocationAndRotation(Destination, Facing, false, nullptr, ETeleportType::TeleportPhysics))
+		{
+			return false;
+		}
+		Character->GetCharacterMovement()->StopMovementImmediately();
+		const FVector LowerBody(0.f, 0.f, HalfHeight * 0.65f);
+		SpawnBurst(ShiftEffect, Departure - LowerBody, FRotator::ZeroRotator);
+		SpawnBurst(ShiftEffect, Destination - LowerBody, FRotator::ZeroRotator);
+		// Hold the patrol only until impact. The GE owns permanent movement shutdown.
+		if (ACharacter* Victim = Cast<ACharacter>(Target))
+		{
+			UCharacterMovementComponent* Movement = Victim->GetCharacterMovement();
+			if (Movement && Movement->IsComponentTickEnabled())
+			{
+				HeldMovement = Movement;
+				Movement->StopMovementImmediately();
+				Movement->SetComponentTickEnabled(false);
+			}
+		}
+		UE_LOG(LogFocusExecution, Log, TEXT("Teleport to %s (rear offset %.0f)"), *GetNameSafe(Target), Angle);
+		return true;
+	}
+	return false;
+}
+
+void UGA_FocusExecution::SpawnBurst(UNiagaraSystem* Effect, const FVector& Location, const FRotator& Rotation) const
+{
+	if (!Effect)
 	{
 		return;
 	}
-	
-	if (UCharacterMovementComponent* Movement = Character->GetCharacterMovement())
+	UNiagaraComponent* Burst = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+		GetAvatarActorFromActorInfo(), Effect, Location, Rotation, FVector::OneVector, true, false, ENCPoolMethod::None, false);
+	if (Burst)
 	{
-		Movement->StopMovementImmediately();
+		// World bursts have no compensated attacker as their owner.
+		Burst->SetCustomTimeDilation(1.f / FMath::Max(UGameplayStatics::GetGlobalTimeDilation(Burst), KINDA_SMALL_NUMBER));
+		Burst->Activate(true);
 	}
-	
-	const FVector TargetLocation = Target->GetActorLocation();
-	FVector Direction = (Character->GetActorLocation() - TargetLocation).GetSafeNormal2D();
-	if (Direction.IsNearlyZero())
+}
+
+void UGA_FocusExecution::StartBladeTrail()
+{
+	AActor* Avatar = GetAvatarActorFromActorInfo();
+	if (!Avatar || !BladeTrailEffect)
 	{
-		Direction = Target->GetActorForwardVector();
+		return;
 	}
-	const FVector Destination = TargetLocation + Direction * AttackDistance;
-	FRotator FacingRotation = (TargetLocation - Destination).Rotation();
-	FacingRotation.Pitch = 0.f;
-	FacingRotation.Roll = 0.f;
-	
-	Character->SetActorLocationAndRotation(Destination, FacingRotation, false, nullptr, ETeleportType::TeleportPhysics);
-	UE_LOG(LogFocusExecution, Log, TEXT("Teleport to %s"), *GetNameSafe(Target));
+	TInlineComponentArray<UStaticMeshComponent*> Meshes(Avatar);
+	for (UStaticMeshComponent* Sword : Meshes)
+	{
+		if (Sword->GetFName() != TEXT("FocusSword"))
+		{
+			continue;
+		}
+		UNiagaraComponent* Trail = UNiagaraFunctionLibrary::SpawnSystemAttached(BladeTrailEffect, Sword,
+			NAME_None, FVector(0, 0, 78), FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, true, false, ENCPoolMethod::None, false);
+		if (Trail)
+		{
+			// Solo component tick already receives the attacker's compensated time.
+			Trail->SetForceSolo(true);
+			Trail->SetVariableLinearColor(TEXT("User.Color"), FLinearColor(0.16f, 0.78f, 1.35f, 0.45f));
+			BladeTrail = Trail;
+			Trail->Activate(true);
+		}
+		break;
+	}
+}
+
+void UGA_FocusExecution::StopBladeTrail()
+{
+	if (UNiagaraComponent* Trail = BladeTrail.Get())
+	{
+		Trail->DeactivateImmediate();
+	}
+	BladeTrail.Reset();
+}
+
+void UGA_FocusExecution::PlayImpact(AActor* Target)
+{
+	FVector Contact = Target->GetActorLocation();
+	if (const ACharacter* Victim = Cast<ACharacter>(Target))
+	{
+		const USkeletalMeshComponent* VictimMesh = Victim->GetMesh();
+		if (VictimMesh && VictimMesh->DoesSocketExist(TEXT("spine_03")))
+		{
+			Contact = VictimMesh->GetSocketLocation(TEXT("spine_03"));
+		}
+	}
+	const FVector Back = -Target->GetActorForwardVector();
+	SpawnBurst(ImpactEffect, Contact + Back * 16.f, Back.Rotation());
+	if (UExecutionCameraComponent* Camera = ExecutionCamera.Get())
+	{
+		bool bFinalTarget = true;
+		for (int32 Index = CurrentTargetIndex + 1; Index < TargetQueue.Num(); ++Index)
+		{
+			if (ITargetable::IsActorTargetable(TargetQueue[Index].Get()))
+			{
+				bFinalTarget = false;
+				break;
+			}
+		}
+		Camera->PlayImpact(bFinalTarget);
+	}
+}
+
+void UGA_FocusExecution::ReleaseTargetMovement()
+{
+	if (UCharacterMovementComponent* Movement = HeldMovement.Get())
+	{
+		Movement->SetComponentTickEnabled(true);
+	}
+	HeldMovement.Reset();
 }
 
 void UGA_FocusExecution::StartListeningForHits()
@@ -261,6 +411,10 @@ void UGA_FocusExecution::ApplyNeutralizeEffect(AActor* Target)
 	const FActiveGameplayEffectHandle ActiveHandle = SourceASC->ApplyGameplayEffectSpecToTarget(*SpecHandle.Data.Get(), TargetASC);
 	if (ActiveHandle.WasSuccessfullyApplied())
 	{
+		if (IsValid(Target))
+		{
+			PlayImpact(Target);
+		}
 		UE_LOG(LogFocusExecution, Log, TEXT("Neutralize applied to %s"), *GetNameSafe(Target));
 	}
 	else
@@ -272,14 +426,32 @@ void UGA_FocusExecution::ApplyNeutralizeEffect(AActor* Target)
 
 void UGA_FocusExecution::OnAttackBlendOut()
 {
+	StopBladeTrail();
+	ReleaseTargetMovement();
 	if (CurrentTarget.IsValid())
 	{
 		UE_LOG(LogFocusExecution, Warning, TEXT("Attack ended without hit event on %s. Check AnimNotify in montage."), *GetNameSafe(CurrentTarget.Get()));
 	}
 	CurrentTarget.Reset();
 	
-	UE_LOG(LogFocusExecution, Log, TEXT("Attack finished"));
-	ProcessNextTarget();
+	bAttackFinished = true;
+	if (!ReactingNPC.IsValid())
+	{
+		ProcessNextTarget();
+	}
+}
+
+void UGA_FocusExecution::OnReactionFinished()
+{
+	if (ANPCCharacter* NPC = ReactingNPC.Get())
+	{
+		NPC->OnReactionFinished.RemoveAll(this);
+	}
+	ReactingNPC.Reset();
+	if (bAttackFinished)
+	{
+		ProcessNextTarget();
+	}
 }
 
 void UGA_FocusExecution::OnAttackInterrupted()
@@ -290,6 +462,7 @@ void UGA_FocusExecution::OnAttackInterrupted()
 
 void UGA_FocusExecution::OnHitEventReceived(FGameplayEventData Payload)
 {
+	StopBladeTrail();
 	AActor* Target = CurrentTarget.Get();
 	if (!Target)
 	{
@@ -298,7 +471,19 @@ void UGA_FocusExecution::OnHitEventReceived(FGameplayEventData Payload)
 	}
 	UE_LOG(LogFocusExecution, Log, TEXT("Hit: %s"), *GetNameSafe(Target));
 	CurrentTarget.Reset();
-	ApplyNeutralizeEffect(Target);	
+	ReleaseTargetMovement();
+	if (!ITargetable::IsActorTargetable(Target))
+	{
+		return;
+	}
+	ApplyNeutralizeEffect(Target);
+	// Instant ragdoll and non-NPC targets need no second completion event.
+	ANPCCharacter* NPC = Cast<ANPCCharacter>(Target);
+	if (IsValid(NPC) && NPC->IsReacting())
+	{
+		ReactingNPC = NPC;
+		NPC->OnReactionFinished.AddUObject(this, &UGA_FocusExecution::OnReactionFinished);
+	}
 }
 
 void UGA_FocusExecution::OnCameraArrived(FGameplayEventData Payload)

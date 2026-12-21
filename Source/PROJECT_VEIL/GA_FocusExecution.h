@@ -10,6 +10,10 @@ class UTargetingComponent;
 class UAnimMontage;
 class UGameplayEffect;
 class UExecutionCameraComponent;
+class ANPCCharacter;
+class UCharacterMovementComponent;
+class UNiagaraComponent;
+class UNiagaraSystem;
 
 /**
  * 
@@ -33,7 +37,7 @@ protected:
 		const FGameplayTagContainer* SourceTags = nullptr, const FGameplayTagContainer* TargetTags = nullptr, 
 		OUT FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 	
-	/** Distance in front of the target where the player lands. */
+	/** Distance behind the target for the paired strike. */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution", meta = (ClampMin = "0.0", Units = "cm"))
 	float AttackDistance = 100.f;
 	
@@ -49,7 +53,22 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Execution")
 	TSubclassOf<UGameplayEffect> NeutralizeEffect;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Execution|VFX")
+	TObjectPtr<UNiagaraSystem> ShiftEffect;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Execution|VFX")
+	TObjectPtr<UNiagaraSystem> ImpactEffect;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Execution|VFX")
+	TObjectPtr<UNiagaraSystem> BladeTrailEffect;
+
 private:
+	void SpawnBurst(UNiagaraSystem* Effect, const FVector& Location, const FRotator& Rotation) const;
+	void StartBladeTrail();
+	void StopBladeTrail();
+	void PlayImpact(AActor* Target);
+	TWeakObjectPtr<UNiagaraComponent> BladeTrail;
+
 	/** Finds the TargetingComponent on the avatar. Static so const CanActivateAbility can use it. */
 	static UTargetingComponent* FindTargetingComponent(const AActor* Avatar);
 	
@@ -70,8 +89,15 @@ private:
 	/** Advances to the next valid target, or ends the ability if none left. */
 	void ProcessNextTarget();
 	
-	/** Places the avatar AttackDistance in front of Target, facing it. */
-	void TeleportToTarget(AActor* Target);
+	/** Skip this target if the rear position is blocked or unsupported. */
+	bool TeleportToTarget(AActor* Target);
+	void ReleaseTargetMovement();
+	TWeakObjectPtr<UCharacterMovementComponent> HeldMovement;
+
+	/** Keep the world slowed until both halves of the paired action finish. */
+	TWeakObjectPtr<ANPCCharacter> ReactingNPC;
+	bool bAttackFinished = false;
+	void OnReactionFinished();
 	
 	/** Plays the attack montage on the current target and binds its end events. */
 	void PlayAttack();

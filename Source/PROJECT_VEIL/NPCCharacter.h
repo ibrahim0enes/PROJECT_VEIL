@@ -35,7 +35,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Targeting")
 	bool bIsTargetingDisabled = false;
 
-	/** One-shot reaction. Leave empty to go straight to ragdoll. */
+	/** One-shot reaction with a held final pose, auto blend-out and zero blend-out time. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Neutralization")
 	TObjectPtr<UAnimMontage> HitReactionMontage;
 
@@ -48,7 +48,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "State")
 	bool IsNeutralized() const;
 
+	/** The attack and the collapse can finish in either order. */
+	FSimpleMulticastDelegate OnReactionFinished;
+	bool IsReacting() const { return PreviousDilation.IsSet(); }
+	void RestoreReactionClock();
+
 private:
+	TOptional<float> PreviousDilation;
+
 	/** Subscription to State.Neutralized, removed in EndPlay. */
 	FDelegateHandle NeutralizedTagHandle;
 	
@@ -56,7 +63,7 @@ private:
 	
 	/** Disable gameplay immediately, then hand the final reaction pose to physics. */
 	void HandleNeutralized();
-	void OnHitReactionBlendingOut(UAnimMontage* Montage, bool bInterrupted);
-	void StartRagdoll();
+	void OnHitReactionEnded(UAnimMontage* Montage, bool bInterrupted);
+	void StartRagdoll(bool bUseLastReactionPose = false);
 	
 };

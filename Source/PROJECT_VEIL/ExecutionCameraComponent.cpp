@@ -177,6 +177,7 @@ void UExecutionCameraComponent::TakeControl()
 
 void UExecutionCameraComponent::ReleaseControl()
 {
+	ImpactStart = -1.0;
 	if (UCameraComponent* Camera = GameplayCamera.Get())
 	{
 		Camera->Activate();	
@@ -188,8 +189,50 @@ void UExecutionCameraComponent::ReleaseControl()
 	UE_LOG(LogExecutionCamera, Log, TEXT("Execution camera released control"));
 }
 
+void UExecutionCameraComponent::PlayImpact(bool bFinalTarget)
+{
+	if (IsControllingView() && ImpactStrength > 0.f)
+	{
+		ImpactStart = FApp::GetCurrentTime();
+		bFinalImpact = bFinalTarget;
+	}
+}
+
+void UExecutionCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView)
+{
+	Super::GetCameraView(DeltaTime, DesiredView);
+	if (ImpactStart < 0.0)
+	{
+		return;
+	}
+
+	// Only touch the rendered view. The next travel still starts at the exact shot.
+	const float Age = FMath::Max(0.f, static_cast<float>(FApp::GetCurrentTime() - ImpactStart));
+	const float Duration = bFinalImpact ? 0.78f : 0.24f;
+	if (Age >= Duration)
+	{
+		ImpactStart = -1.0;
+		return;
+	}
+
+	const float Strength = ImpactStrength * (bFinalImpact ? 1.3f : 1.f);
+	const float Kick = Strength * FMath::Square(FMath::Max(0.f, 1.f - Age / 0.12f));
+	DesiredView.Rotation.Pitch += 0.62f * Kick * FMath::Cos(75.f * Age);
+	DesiredView.Rotation.Roll += 0.35f * Kick * FMath::Sin(64.f * Age);
+	DesiredView.FOV -= Strength * (bFinalImpact ? 1.6f : 0.85f) * FMath::Sin(PI * Age / Duration);
+
+	if (Age < 0.065f)
+	{
+		const float Pulse = Strength * FMath::Square(1.f - Age / 0.065f);
+		DesiredView.PostProcessBlendWeight = 1.f;
+		DesiredView.PostProcessSettings.bOverride_SceneColorTint = true;
+		DesiredView.PostProcessSettings.SceneColorTint = FLinearColor(1.f + 0.23f * Pulse, 1.f + 0.17f * Pulse, 1.f + 0.08f * Pulse);
+	}
+}
+
 bool UExecutionCameraComponent::StartTravel(const FVector& Location, const FRotator& Rotation, float Duration)
 {
+	ImpactStart = -1.0;
 	TravelStartLocation = GetComponentLocation();
 	TravelStartRotation = GetComponentQuat();
 	TravelEndLocation = Location;

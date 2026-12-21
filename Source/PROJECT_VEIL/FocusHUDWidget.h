@@ -6,11 +6,8 @@
 #include "Blueprint/UserWidget.h"
 #include "FocusHUDWidget.generated.h"
 
-/**
- * 
- */
-
 class UCanvasPanel;
+class UPostProcessComponent;
 class UTextBlock;
 class UTargetingComponent;
 
@@ -26,6 +23,9 @@ protected:
 	virtual void NativeConstruct() override;
 	
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry,
+		const FSlateRect& MyCullingRect, FSlateWindowElementList& OutDrawElements, int32 LayerId,
+		const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
 	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UCanvasPanel> MarkerCanvas;
@@ -60,8 +60,19 @@ private:
 	UFUNCTION()
 	void HandleSelectionChanged();
 	
-	/** Projects Target onto the screen and moves Marker there. Hides Marker if Target is invalid or behind the camera. */
+	void CreateFocusEffect(APawn* Pawn);
+	void UpdateFocusEffect();
+	void UpdateAimFrame(const AActor* Target);
 	void UpdateMarker(UWidget* Marker, const AActor* Target) const;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UPostProcessComponent> FocusEffect;
+
+	float FocusAlpha = 0.f;
+	bool bFocusActive = false;
+	bool bShowAimFrame = false;
+	FVector2f AimCenter = FVector2f::ZeroVector;
+	FVector2f AimExtent = FVector2f::ZeroVector;
 	
 	void BuildMarkerPool(int32 Count);
 	

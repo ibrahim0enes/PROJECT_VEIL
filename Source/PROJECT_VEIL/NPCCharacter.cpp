@@ -11,6 +11,8 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Physics/Experimental/PhysInterface_Chaos.h"
+#include "PhysicsEngine/BodyInstance.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogNPC, Log, All);
 
@@ -45,7 +47,7 @@ void ANPCCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
 		{
-			FOnMontageBlendingOutStarted* Delegate = AnimInstance->Montage_GetBlendingOutDelegate(HitReactionMontage);
+			FOnMontageEnded* Delegate = AnimInstance->Montage_GetEndedDelegate(HitReactionMontage);
 			if (Delegate && Delegate->IsBoundToObject(this))
 			{
 				Delegate->Unbind();
@@ -53,6 +55,12 @@ void ANPCCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		}
 	}
 
+	RestoreReactionClock();
+	if (EndPlayReason == EEndPlayReason::Destroyed || EndPlayReason == EEndPlayReason::RemovedFromWorld)
+	{
+		OnReactionFinished.Broadcast();
+	}
+	OnReactionFinished.Clear();
 	if (AbilitySystemComponent)
 	{
 		AbilitySystemComponent->UnregisterGameplayTagEvent(NeutralizedTagHandle, VeilTags::State_Neutralized, EGameplayTagEventType::NewOrRemoved);
@@ -120,12 +128,14 @@ void ANPCCharacter::HandleNeutralized()
 	if (HitReactionMontage && AnimInstance)
 	{
 		const float GlobalDilation = UGameplayStatics::GetGlobalTimeDilation(this);
-		const float ReactionRate = 1.f / FMath::Max(GlobalDilation, KINDA_SMALL_NUMBER);
-		if (AnimInstance->Montage_Play(HitReactionMontage, ReactionRate) > 0.f)
+		// Compensate the entire pose, including montage blends, just like the attacker.
+		PreviousDilation = CustomTimeDilation;
+		CustomTimeDilation = 1.f / FMath::Max(GlobalDilation, KINDA_SMALL_NUMBER);
+		if (AnimInstance->Montage_Play(HitReactionMontage) > 0.f)
 		{
-			FOnMontageBlendingOutStarted OnBlendOut;
-			OnBlendOut.BindUObject(this, &ANPCCharacter::OnHitReactionBlendingOut);
-			AnimInstance->Montage_SetBlendingOutDelegate(OnBlendOut, HitReactionMontage);
+			FOnMontageEnded OnEnded;
+			OnEnded.BindUObject(this, &ANPCCharacter::OnHitReactionEnded);
+			AnimInstance->Montage_SetEndDelegate(OnEnded, HitReactionMontage);
 			UE_LOG(LogNPC, Verbose, TEXT("%s playing hit reaction %s"), *GetName(), *GetNameSafe(HitReactionMontage));
 			return;
 		}
@@ -135,19 +145,79 @@ void ANPCCharacter::HandleNeutralized()
 	StartRagdoll();
 }
 
-void ANPCCharacter::OnHitReactionBlendingOut(UAnimMontage* Montage, bool bInterrupted)
+void ANPCCharacter::OnHitReactionEnded(UAnimMontage* Montage, bool bInterrupted)
 {
-	// Take over before the pose blends back to idle, including on interruption.
-	UE_LOG(LogNPC, Verbose, TEXT("%s hit reaction blending out (interrupted: %d)"), *GetName(), bInterrupted);
-	StartRagdoll();
+	if (Montage != HitReactionMontage || IsActorBeingDestroyed())
+	{
+		return;
+	}
+	UE_LOG(LogNPC, Verbose, TEXT("%s hit reaction ended (interrupted: %d)"), *GetName(), bInterrupted);
+	StartRagdoll(!bInterrupted);
 }
 
-void ANPCCharacter::StartRagdoll()
+void ANPCCharacter::RestoreReactionClock()
 {
+	if (PreviousDilation.IsSet())
+	{
+		CustomTimeDilation = PreviousDilation.GetValue();
+		PreviousDilation.Reset();
+	}
+}
+
+void ANPCCharacter::StartRagdoll(bool bUseLastReactionPose)
+{
+	RestoreReactionClock();
 	if (USkeletalMeshComponent* MeshComp = GetMesh())
 	{
+		// MontageEnded runs after the slot has returned to locomotion. The clip
+		// holds its last keys so the previous evaluated pose is still on the floor.
+		if (bUseLastReactionPose && MeshComp->GetPreviousComponentTransformsArray().Num() == MeshComp->GetNumComponentSpaceTransforms())
+		{
+			// Copy before switching buffers. Publish the held pose for this frame
+			// as well as the physics handoff to avoid one visible frame of idle.
+			const TArray<FTransform> FinalPose = MeshComp->GetPreviousComponentTransformsArray();
+			const bool bDoubleBuffered = &MeshComp->GetEditableComponentSpaceTransforms() != &MeshComp->GetComponentSpaceTransforms();
+			MeshComp->SetComponentSpaceTransformsDoubleBuffering(false);
+			MeshComp->GetEditableComponentSpaceTransforms() = FinalPose;
+			MeshComp->SetComponentSpaceTransformsDoubleBuffering(bDoubleBuffered);
+			if (bDoubleBuffered)
+			{
+				MeshComp->GetEditableComponentSpaceTransforms() = FinalPose;
+			}
+		}
+		MeshComp->UpdateKinematicBonesToAnim(MeshComp->GetComponentSpaceTransforms(),
+			ETeleportType::TeleportPhysics, false, EAllowKinematicDeferral::DisallowDeferral);
+
+		const float FloorZ = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		const bool bLowPose = MeshComp->DoesSocketExist(TEXT("pelvis"))
+			&& MeshComp->GetSocketLocation(TEXT("pelvis")).Z - FloorZ < 30.f;
 		MeshComp->SetCollisionProfileName(TEXT("Ragdoll"));
 		MeshComp->SetSimulatePhysics(true);
+		// The compensated animation moved ten times faster than Chaos world time.
+		// Keep its final pose without launching the bodies at those kinematic speeds.
+		MeshComp->SetAllPhysicsLinearVelocity(FVector::ZeroVector);
+		MeshComp->SetAllPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+		// The collapse already ends at floor level. Limit the solver's corrective
+		// motion on these bodies only, especially at very small world time steps.
+		MeshComp->ForEachBodyBelow(NAME_None, true, false, [bLowPose](FBodyInstance* Body)
+		{
+			if (Body && Body->IsValidBodyInstance())
+			{
+				if (bLowPose)
+				{
+					Body->LinearDamping = 8.f;
+					Body->AngularDamping = 7.f;
+					Body->UpdateDampingProperties();
+				}
+				FPhysicsCommand::ExecuteWrite(Body->GetPhysicsActor(), [bLowPose](const FPhysicsActorHandle& Handle)
+				{
+					FPhysicsInterface::SetMaxLinearVelocity_AssumesLocked(Handle, bLowPose ? 60.f : 160.f); // cm/s
+					FPhysicsInterface::SetMaxAngularVelocity_AssumesLocked(Handle, bLowPose ? 2.5f : 6.f); // radians/s
+					FPhysicsInterface::SetMaxDepenetrationVelocity_AssumesLocked(Handle, 25.f);
+				});
+			}
+		});
 		UE_LOG(LogNPC, Verbose, TEXT("%s ragdoll started"), *GetName());
 	}
+	OnReactionFinished.Broadcast();
 }

@@ -23,6 +23,9 @@ public:
 	
 	/** The spring arm camera we take over from and return to. Set by the owning character. */
 	void SetGameplayCamera(UCameraComponent* InCamera);
+
+	void PlayImpact(bool bFinalTarget);
+	virtual void GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView) override;
 	
 	/** True while this camera is the active view. */
 	bool IsControllingView() const;
@@ -42,19 +45,19 @@ protected:
 	
 	/** Camera yaw offset from the attacker's facing direction. Positive = camera to the right. */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (ClampMin = "-180.0", ClampMax = "180.0", Units = "Degrees"))
-	float ShotYawOffset = 35.0f;
+	float ShotYawOffset = 72.0f;
 	
 	/** Camera pitch. Negative = looking down. Kept off +-90 to avoid gimbal lock. */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (ClampMin = "-89.0", ClampMax = "89.0", Units = "Degrees"))
-	float ShotPitch = -15.0f;
+	float ShotPitch = -10.0f;
 
 	/** Distance from the focus point to the camera. */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (ClampMin = "0.0", Units = "cm"))
-	float ShotDistance = 350.0f;
+	float ShotDistance = 300.0f;
 	
 	/** Focus point height above the midpoint of attacker and target. Negative = lower. */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Shot", meta = (Units = "cm"))
-	float FocusHeight = 50.0f;
+	float FocusHeight = 12.0f;
 	
 	/** Travel time in real seconds (ignores time dilation). 0 = hard cut. */
 	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Travel", meta = (ClampMin = "0.0", Units = "s"))
@@ -69,6 +72,13 @@ protected:
 	float ArrivalHold = 0.15f;
 	
 private:
+	/** Zero disables shake, lens push and the light pulse together. */
+	UPROPERTY(EditDefaultsOnly, Category = "Execution Camera|Impact", meta = (ClampMin = "0", ClampMax = "2"))
+	float ImpactStrength = 1.f;
+
+	double ImpactStart = -1.0;
+	bool bFinalImpact = false;
+
 	TWeakObjectPtr<UCameraComponent> GameplayCamera;
 	
 	TWeakObjectPtr<UAbilitySystemComponent> CachedASC;
