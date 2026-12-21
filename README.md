@@ -161,3 +161,14 @@ Visual effects were added on top of the core mechanic and are optional:
 - Single player only. Global time dilation would need a different approach in multiplayer.
 
 Debug logs: `LogFocus`, `LogFocusExecution`, `LogExecutionCamera`, `LogTimeDilation`, `LogTargeting`, `LogFocusHUD`. Use `Log <Category> Verbose` in the console.
+
+---
+
+## AI Usage
+
+This is my first project with the Gameplay Ability System, and I learned it by building it. An AI assistant guided me along the way: it explained the concepts, suggested the steps and reviewed the code I wrote.
+
+AI was also used for:
+
+- **README:** the layout and the writing of this document.
+- **UI design:** the look of the Focus HUD.
