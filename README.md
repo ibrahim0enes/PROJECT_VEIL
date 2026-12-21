@@ -143,18 +143,6 @@ Source lives in `Source/PROJECT_VEIL/`. Gameplay tags are native (`VeilGameplayT
 3. Build `PROJECT_VEILEditor` (Development Editor, Win64).
 4. Open the project and press **Play** in `Lvl_FocusTest` or `Lvl_ThirdPerson`.
 
-### Third-party assets (not included)
-
-The sword and the stealth animations come from paid Fab packs whose license does not allow redistribution. They are git-ignored.
-
-| Asset | Location | Used by |
-|---|---|---|
-| One Handed Sword Animation V1, Medieval Sword | `Content/OneHandSwordV1/`, `Content/MedievalSword/` | Source packs |
-| `AM_StealthStrike` | `Content/ThirdParty/Stealth/` | `BPGA_FocusExecution` › Attack Montage |
-| `AM_StealthSettle` | `Content/ThirdParty/Stealth/` | `BP_AI` › Hit Reaction Montage |
-
-Without them the project still runs: set **Attack Montage** to `Content/Animations/AM_FocusAttack` and leave **Hit Reaction Montage** empty (enemies go straight to ragdoll).
-
 ### Turning the effects off
 
 Visual effects were added on top of the core mechanic and are optional:
