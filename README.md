@@ -170,5 +170,6 @@ This is my first project with the Gameplay Ability System, and I learned it by b
 
 AI was also used for:
 
+- **Code:** some of the code was written by the assistant, with my approval.
 - **README:** the layout and the writing of this document.
 - **UI design:** the look of the Focus HUD.
